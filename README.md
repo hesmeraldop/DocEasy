@@ -1,9 +1,11 @@
-# DocEasy · primeira entrega local
+# DocEasy · checkpoint 2: cadastro e prontuário
 
 Protótipo funcional para **dados fictícios**, sem APIs pagas. A entrega cobre o fluxo inicial solicitado: escolher paciente, iniciar atendimento, acompanhar conversa simulada, editar anamnese, consultar perguntas de investigação, encerrar captação, revisar e salvar.
 
 **Não está liberado para uso clínico real.** O sistema não possui certificação, avaliação regulatória, assinatura digital ou avaliação independente de segurança.
 
+
+O checkpoint 2 acrescenta cadastro/edição de pacientes com prevenção de duplicidades, prontuário longitudinal, evolução de aferições, retificações imutáveis e conciliação de conflitos preservados de forma criptografada no servidor. Consulte [o guia desta fase](docs/FASE-2.md). O relatório `docs/VALIDACAO.md` documenta a primeira entrega; os resultados novos ficam em `docs/VALIDACAO-FASE-2.md`.
 ## Abrir agora
 
 Endereço: **http://127.0.0.1:3001**. Senha demonstrativa: **doceasy-demo**.
@@ -60,7 +62,7 @@ O modo de desenvolvimento usa Vite; a demonstração entregue usa o build estát
 6. Abra **Investigar** para perguntas gerais do cenário, separadas do prontuário.
 7. Use a aba **Exame físico** para sinais vitais e a aba **Diagnóstico e plano** para registro manual. Não há prescrição automática.
 8. Espere **Rascunho salvo**, ou clique em Salvar rascunho (Ctrl+S). Atualize a página: os campos voltam, o texto integral temporário não.
-9. Encerre a captação e clique em **Revisar consulta** (Alt+R). Confira cada campo preenchido. Salve para revisar depois ou confirme a finalização. Um registro finalizado fica bloqueado; retificação ainda não está disponível.
+9. Encerre a captação e clique em **Revisar consulta** (Alt+R). Confira cada campo preenchido. Salve para revisar depois ou confirme a finalização. Um registro finalizado fica bloqueado. Acréscimos podem ser registrados por **Prontuário → Adicionar retificação**, mantendo o original intacto.
 
 O divisor dos painéis funciona por arraste ou setas do teclado quando focado. É possível ampliar um painel. Em telas estreitas há abas e um controle persistente de captação. Temas claro, escuro e automático, além de texto ampliado, ficam em Configurações. Apenas preferências visuais usam localStorage.
 
@@ -93,7 +95,7 @@ Referências técnicas: [SQLite do Node](https://nodejs.org/api/sqlite.html), [F
 - Verificação de origem, cabeçalho de proteção em escritas, schemas estritos, consultas parametrizadas e limite de corpo da API.
 - Pacientes e conteúdos de consultas são criptografados com AES-256-GCM antes de serem gravados no SQLite e no histórico. Identificadores, versões e metadados de auditoria permanecem visíveis. **O arquivo SQLite inteiro não é criptografado.**
 - A chave de desenvolvimento fica na mesma máquina que o banco; isto não protege contra quem já possui acesso ao usuário Windows. Não substitui cofre de chaves, criptografia nativa segura ou proteção de backups.
-- Atualização clínica usa versão esperada e transação; uma versão antiga recebe HTTP 409. A interface preserva o texto e permite copiar a versão. Conflitos são preservados em memória; não há reconciliação durável entre dispositivos.
+- Atualização clínica usa versão esperada e transação; uma versão antiga recebe HTTP 409. A interface preserva o texto e permite comparar e conciliar a versão recebida pelo servidor. Tentativas divergentes recebidas pela API são preservadas criptografadas no servidor e podem ser conciliadas por campo. Não há sincronização entre dispositivos ou persistência web de alterações ainda não recebidas pelo servidor.
 - Eventos de auditoria sem conteúdo clínico usam cadeia HMAC, verificada na inicialização. Detecta modificação interna testada; não é trilha inviolável: remoção do final da cadeia ou acesso à chave exige âncora externa e controles futuros.
 - Versões salvas são preservadas. Edições intermediárias mantêm as últimas 100 alterações por campo. A auditoria não registra cada leitura de caractere, apenas eventos de API.
 - Transcrição integral existe somente em memória na aba. A finalização remove o texto temporário ativo; recarregar/fechar a aba elimina as demais transcrições temporárias. Apenas fontes textuais incorporadas a campos clínicos seguem para o banco e suas versões.
@@ -106,12 +108,12 @@ Variáveis do servidor (não usar prefixo VITE para segredos): `DOCEASY_DEMO_PAS
 
 O primeiro fluxo funciona; as fases completas do prompt mestre ainda não estão concluídas.
 
-Ainda faltam: cadastro/edição de pacientes, prontuário longitudinal ampliado, agenda, anexos, receitas/documentos/PDF, CID, modelos adaptativos, desfazer/refazer clínico completo, provedor real de IA/transcrição, offline durável no navegador, service worker, sincronização entre dispositivos, backups/restauração, retificação e validação regulatória.
+Ainda faltam: lista de problemas ativos e reconciliação clínica atual, agenda, anexos, receitas/documentos/PDF, CID, modelos adaptativos, desfazer/refazer clínico completo, provedor real de IA/transcrição, offline durável no navegador, service worker, sincronização entre dispositivos, backups independentes com restauração validada e validação regulatória.
 
 Sem internet, o build e os rascunhos funcionam **enquanto o servidor local estiver acessível**. Se o servidor cair, a aba mantém as alterações em memória e mostra falha. Fechar a aba perde alterações ainda não salvas. Isto não é um PWA offline nem sincronização implementada.
 
 Há testes de tamanhos representativos no Chrome, sem comprovação em hardware Apple/Safari/Expo Go. Os testes de teclado e foco não equivalem a uma auditoria completa de acessibilidade ou desempenho. Os testes de segurança são funcionais e não substituem pentest.
 
-Próxima etapa: completar cadastro validado e prontuário longitudinal, reforçar recuperação de rascunhos/conflitos e definir o provedor gratuito de transcrição com avaliação explícita de privacidade. Expo e segurança de armazenamento nativo vêm antes de testar dados reais no iPhone/iPad.
+Próxima etapa: definir e integrar transcrição real com avaliação explícita de privacidade, implementar recuperação offline protegida e avançar agenda/documentos. Expo e segurança de armazenamento nativo vêm antes de testar dados reais no iPhone/iPad.
 
 Custo recorrente desta entrega: **R$ 0**. Nada foi publicado.

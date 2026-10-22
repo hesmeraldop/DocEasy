@@ -1,0 +1,10 @@
+ALTER TABLE patients ADD COLUMN version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE patients ADD COLUMN duplicate_key TEXT;
+ALTER TABLE patients ADD COLUMN cpf_key TEXT;
+CREATE UNIQUE INDEX patients_identity ON patients(duplicate_key) WHERE duplicate_key IS NOT NULL;
+CREATE UNIQUE INDEX patients_cpf ON patients(cpf_key) WHERE cpf_key IS NOT NULL;
+CREATE TABLE patient_versions(patient_id TEXT NOT NULL REFERENCES patients(id),version INTEGER NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(patient_id,version));
+CREATE TABLE addenda(id TEXT PRIMARY KEY,consultation_id TEXT NOT NULL REFERENCES consultations(id),payload TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE INDEX addenda_consultation ON addenda(consultation_id);
+CREATE TABLE conflicts(id TEXT PRIMARY KEY,consultation_id TEXT NOT NULL REFERENCES consultations(id),fingerprint TEXT NOT NULL UNIQUE,payload TEXT NOT NULL,state TEXT NOT NULL CHECK(state IN ('open','resolved')),created_at TEXT NOT NULL);
+CREATE INDEX conflicts_record ON conflicts(consultation_id,state);

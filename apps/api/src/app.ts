@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { z } from 'zod';
 import { modalities, reviewIssues, updateSchema } from '../../../packages/clinical-core/index';
 import { Store } from './store';
+import { registerRecordRoutes,sendStoreResult } from './record-routes';
 const allowedOrigins = new Set(['http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:3001','http://localhost:3001','http://127.0.0.1:3002']);
 export async function buildApp(options:{directory?:string;password?:string;static?:boolean}={}) {
  const app=Fastify({logger:false,bodyLimit:256*1024,ajv:{customOptions:{removeAdditional:false}}});
@@ -36,8 +37,8 @@ export async function buildApp(options:{directory?:string;password?:string;stati
  });
  app.get('/api/session',async()=>({name:'Médico demonstrador',mode:'fictional-local'}));
  app.post('/api/session/logout',async(req,reply)=>{if(req.cookies.doceasy_session)sessions.delete(req.cookies.doceasy_session);reply.clearCookie('doceasy_session',{path:'/'});return {ok:true};});
- app.get('/api/patients',async()=>store.patients());
- app.get('/api/consultations',async()=>store.list());
+ registerRecordRoutes(app,store);
+ app.get('/api/consultations',async()=>{store.audit('consultation_list','consultations');return store.list();});
  app.get<{Params:{id:string}}>('/api/consultations/:id',async(req,reply)=>{const c=store.get(req.params.id);if(!c)return reply.code(404).send({message:'Atendimento não encontrado.'});store.audit('access',c.id);return c;});
  app.post('/api/consultations',async(req,reply)=>{
   const b=z.object({id:z.string().regex(/^[\w-]{1,100}$/),patientId:z.string().max(100),modality:z.enum(modalities)}).strict().parse(req.body);
@@ -48,7 +49,7 @@ export async function buildApp(options:{directory?:string;password?:string;stati
  app.patch<{Params:{id:string}}>('/api/consultations/:id',async(req,reply)=>{
   const b=updateSchema.parse(req.body);
   if(b.status==='finalized'){const issues=reviewIssues(b);if(issues.length)return reply.code(422).send({message:'Conclua a revisão antes de finalizar.',issues});}
-  const r=store.save(req.params.id,b.version,b);if(!r.ok)return reply.code(r.reason==='missing'?404:409).send({code:r.reason,message:r.reason==='conflict'?'Outra aba salvou uma versão mais recente. Suas alterações permanecem abertas.':r.reason==='finalized'?'O atendimento finalizado é imutável. Retificação será disponibilizada em uma próxima etapa.':'Atendimento não encontrado.'});return r.value;
+  return sendStoreResult(reply,store.save(req.params.id,b.version,b));
  });
  app.get('/api/audit',async()=>({valid:store.verifyAudit(),events:store.db.prepare('SELECT seq,at,action,record_id FROM audit ORDER BY seq DESC LIMIT 100').all()}));
  if(options.static!==false&&existsSync(resolve('dist/index.html'))){await app.register(staticFiles,{root:resolve('dist')});app.setNotFoundHandler((req,reply)=>req.url.startsWith('/api/')?reply.code(404).send({message:'Rota não encontrada.'}):reply.sendFile('index.html'));}

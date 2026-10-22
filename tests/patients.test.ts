@@ -1,0 +1,11 @@
+import {describe,it,expect} from 'vitest';
+import {emptyPatient,patientInputSchema,validCPF,normalizePatient,matchesPatient} from '../packages/clinical-core/patients';
+const input={...emptyPatient,name:'Pessoa Fictícia de Teste',birthDate:'1990-02-28'};
+describe('Cadastro de pacientes',()=>{
+ it('aceita cadastro mínimo sem CPF e normaliza CPF formatado',()=>{expect(patientInputSchema.safeParse(input).success).toBe(true);expect(patientInputSchema.parse({...input,cpf:'529.982.247-25'}).cpf).toBe('52998224725');});
+ it('rejeita CPF inválido, repetido ou misturado com letras',()=>{for(const cpf of ['11111111111','52998224726','abc52998224725'])expect(patientInputSchema.safeParse({...input,cpf}).success).toBe(false);expect(validCPF('52998224725')).toBe(true);});
+ it('rejeita datas impossíveis e futuras, aceita ano bissexto',()=>{for(const birthDate of ['2023-02-29','2024-04-31','2999-01-01','1899-12-31','data'])expect(patientInputSchema.safeParse({...input,birthDate}).success).toBe(false);expect(patientInputSchema.safeParse({...input,birthDate:'2000-02-29'}).success).toBe(true);});
+ it('valida e-mail e telefones, mantém campos opcionais vazios',()=>{for(const extra of [{email:'invalido'},{phone:'8599'},{phone:'abcdefghijk'},{emergencyPhone:'123'}])expect(patientInputSchema.safeParse({...input,...extra}).success).toBe(false);expect(patientInputSchema.safeParse({...input,phone:'(85) 99999-0000',email:'teste@example.invalid'}).success).toBe(true);});
+ it('busca por nome social, acentos, identificação e CPF formatado',()=>{const p=normalizePatient({id:'demo-id',...input,name:'Cecília Fictícia',socialName:'Lia',cpf:'52998224725'});for(const q of ['cecilia','LIA','demo-id','529.982.247-25'])expect(matchesPatient(p,q)).toBe(true);expect(matchesPatient(p,'desconhecido')).toBe(false);});
+ it('rejeita campos extras e nomes vazios',()=>{expect(patientInputSchema.safeParse({...input,audio:'x'}).success).toBe(false);expect(patientInputSchema.safeParse({...input,name:'  '}).success).toBe(false);});
+});

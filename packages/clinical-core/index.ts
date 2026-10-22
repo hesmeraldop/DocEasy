@@ -28,7 +28,7 @@ export const emptyVitals: Vitals = {systolic:null,diastolic:null,pulse:null,temp
 export type Vitals = z.infer<typeof vitalsSchema>;
 export const modalities = ['Consulta ambulatorial','Retorno','Urgência','Visita domiciliar','Teleconsulta experimental'] as const;
 export const updateSchema = z.object({ version: z.number().int().positive(), fields: fieldsSchema, vitals: vitalsSchema, informed: z.boolean(), status: z.enum(['in_progress','review','finalized']) }).strict();
-export type Patient = {id:string; name:string; birthDate:string; sex:string; initials:string; color:string; notes:string};
+export type { Patient } from './patients';
 export type Consultation = {id:string;patientId:string;modality:typeof modalities[number];status:'in_progress'|'review'|'finalized';fields:Fields;vitals:Vitals;informed:boolean;version:number;createdAt:string;updatedAt:string};
 export type Segment = {id:string;speaker:'Paciente'|'Médico'|'Não identificado';text:string;at:string;elapsed:number};
 export function emptyFields(): Fields { return Object.fromEntries(fieldKeys.map(k => [k,{id:k,value:'',origin:'empty',source:null,reviewed:false,uncertain:false,manual:false,version:1,history:[],proposals:[]}])) as unknown as Fields; }

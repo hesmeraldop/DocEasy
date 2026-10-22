@@ -11,7 +11,7 @@
 
 Este checkpoint não representa a conclusão integral das fases 0 a 3. Consulte o README para os limites de segurança, retenção e offline.
 
-## Próximo conjunto de tarefas
+## Plano após a primeira entrega (histórico; itens 1 e 2 implementados no checkpoint 2)
 
 1. Cadastro de pacientes com validação, pesquisa, prevenção de duplicidade e acesso auditado.
 2. Histórico longitudinal com antecedentes, alergias e medicamentos vinculados a registros revisados; retificação de finalizados.
@@ -20,3 +20,8 @@ Este checkpoint não representa a conclusão integral das fases 0 a 3. Consulte 
 5. Agenda e documentos com validação e exportação; testes de restauração antes de declarar backup funcional.
 6. Avaliar migração PostgreSQL e cliente Expo conforme necessidades reais de uso e sincronização.
 7. Ensaios em dispositivos Apple reais, acessibilidade e segurança; revisão profissional/legal antes do uso clínico real.
+## Checkpoint 2 · cadastro e continuidade
+
+Implementados: cadastro completo e rápido, edição versionada, busca local autenticada, validação e duplicidades; histórico por paciente com fontes conferidas; retificações imutáveis; evolução de aferições; arquivo criptografado de conflitos e conciliação explícita por campo. A migração preserva o banco e a chave existentes. Guia: `FASE-2.md`; resultados: `VALIDACAO-FASE-2.md`.
+
+A recuperação durável cobre rascunhos salvos e conflitos recebidos pelo servidor local. Edições ainda não recebidas, quando o servidor está indisponível, continuam em memória na aba. As fases completas de offline/sincronização, dispositivos Apple e preparação para uso real permanecem pendentes.
