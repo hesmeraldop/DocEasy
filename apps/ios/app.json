@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "DocEasy",
+    "slug": "doceasy-ios",
+    "version": "0.3.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "scheme": "doceasy",
+    "platforms": [
+      "ios",
+      "web"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.doceasy.prototype",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "O DocEasy usa o microfone durante uma consulta fictícia iniciada por você, sem gravar arquivos de áudio.",
+        "NSSpeechRecognitionUsageDescription": "Transcrever a conversa fictícia em texto. O modo local é exigido por padrão; o serviço do sistema com rede só é usado quando escolhido explicitamente."
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "name": "DocEasy para iPhone e iPad",
+      "shortName": "DocEasy",
+      "themeColor": "#326957",
+      "backgroundColor": "#f5f7f7"
+    },
+    "plugins": [
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Desbloquear o prontuário fictício do DocEasy neste aparelho."
+        }
+      ]
+    ],
+    "experiments": {
+      "baseUrl": "/mobile"
+    }
+  }
+}

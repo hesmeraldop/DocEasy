@@ -25,3 +25,14 @@ Este checkpoint não representa a conclusão integral das fases 0 a 3. Consulte 
 Implementados: cadastro completo e rápido, edição versionada, busca local autenticada, validação e duplicidades; histórico por paciente com fontes conferidas; retificações imutáveis; evolução de aferições; arquivo criptografado de conflitos e conciliação explícita por campo. A migração preserva o banco e a chave existentes. Guia: `FASE-2.md`; resultados: `VALIDACAO-FASE-2.md`.
 
 A recuperação durável cobre rascunhos salvos e conflitos recebidos pelo servidor local. Edições ainda não recebidas, quando o servidor está indisponível, continuam em memória na aba. As fases completas de offline/sincronização, dispositivos Apple e preparação para uso real permanecem pendentes.
+## Prioridade revista: iPhone e iPad
+
+A pedido do usuário, o foco passa a ser o aplicativo nativo Apple e a transcrição. Cliente Expo, interface React Native, controlador de fala e módulo Swift Apple Speech foram implementados no código. O Windows permanece como ambiente de desenvolvimento; o usuário informou não ter Mac nem Apple Developer paga.
+
+1. Verificação do código, exportações JavaScript e testes móveis em navegador; demonstração de interface pelo Expo Go.
+2. Obter acesso a Mac/Xcode para compilar e corrigir a build nativa, validar microfone real, pt-BR local e cofre SQLCipher/Keychain. Não contratar serviços sem autorização.
+3. Avaliar a qualidade da fala e o serviço com rede usando apenas conversas fictícias; não prometer suporte local para todos os aparelhos/idiomas.
+4. Completar continuidade clínica nativa: aferições, retificações, recuperação protegida e sincronização explícita com o cliente Windows.
+5. Somente depois, agenda, documentos e preparação independente de segurança/uso clínico.
+
+Guia e limites atuais: `IPHONE-IPAD.md`. O desenvolvimento nativo está iniciado; a aplicação ainda não foi instalada ou comprovada em hardware Apple.

@@ -7,10 +7,10 @@ export const fieldLabels = {
 } as const;
 export type FieldKey = keyof typeof fieldLabels;
 export const fieldKeys = Object.keys(fieldLabels) as FieldKey[];
-export const sourceSchema = z.object({ segmentId: z.string().max(100), text: z.string().max(2000), at: z.string().datetime() }).strict();
+export const sourceSchema = z.object({ segmentId: z.string().max(100), text: z.string().max(2000), at: z.string().datetime(), corrected: z.boolean().optional(), speaker: z.enum(["Paciente","Médico","Não identificado"]).optional() }).strict();
 export const proposalSchema = z.object({ id: z.string().max(100), value: z.string().max(8000), source: sourceSchema, uncertain: z.boolean(), kind: z.enum(['statement','correction','contradiction']) }).strict();
 export const fieldSchema = z.object({
-  id: z.string().max(100), value: z.string().max(8000), origin: z.enum(['manual','simulation','empty']),
+  id: z.string().max(100), value: z.string().max(8000), origin: z.enum(['manual','simulation','transcription','empty']),
   source: sourceSchema.nullable(), reviewed: z.boolean(), uncertain: z.boolean(), manual: z.boolean(), version: z.number().int().positive(),
   history: z.array(z.object({ value: z.string().max(8000), origin: z.string().max(30), at: z.string().datetime() }).strict()).max(100),
   proposals: z.array(proposalSchema).max(20)
@@ -35,16 +35,16 @@ export function emptyFields(): Fields { return Object.fromEntries(fieldKeys.map(
 export function age(birthDate:string, now = new Date()):number { const d = new Date(birthDate+'T12:00:00'); return now.getFullYear()-d.getFullYear()-Number(now.getMonth()<d.getMonth() || (now.getMonth()===d.getMonth() && now.getDate()<d.getDate())); }
 function previous(f:ClinicalField) { return f.value ? [...f.history,{value:f.value,origin:f.origin,at:new Date().toISOString()}].slice(-100) : f.history; }
 export function editField(f:ClinicalField, value:string):ClinicalField { return {...f,value,manual:true,origin:'manual',reviewed:false,uncertain:false,version:f.version+1,history:previous(f)}; }
-export type Candidate = {key:FieldKey;value:string;source:z.infer<typeof sourceSchema>;uncertain:boolean;kind:'statement'|'correction'};
+export type Candidate = {origin?:'simulation'|'transcription';key:FieldKey;value:string;source:z.infer<typeof sourceSchema>;uncertain:boolean;kind:'statement'|'correction'};
 export function applyCandidates(fields:Fields, candidates:Candidate[]):Fields {
- const next = structuredClone(fields);
+ const next = JSON.parse(JSON.stringify(fields)) as Fields;
  for(const c of candidates) {
    const f = next[c.key];
    if(f.value===c.value || f.proposals.some(p=>p.source.segmentId===c.source.segmentId && p.value===c.value)) continue;
    if(f.manual || (f.value && c.kind!=='correction')) {
-     f.proposals = [...f.proposals,{id:c.source.segmentId+'-'+c.key,value:c.value,source:c.source,uncertain:c.uncertain,kind:f.manual?c.kind:'contradiction' as const}].slice(-20);
+     f.proposals = [...f.proposals.filter(p=>p.id!==c.source.segmentId+'-'+c.key),{id:c.source.segmentId+'-'+c.key,value:c.value,source:c.source,uncertain:c.uncertain,kind:f.manual?c.kind:'contradiction' as const}].slice(-20);
      f.reviewed=false;
-   } else next[c.key] = {...f,value:c.value,origin:'simulation',source:c.source,reviewed:false,uncertain:c.uncertain,version:f.version+1,history:previous(f)};
+   } else next[c.key] = {...f,value:c.value,origin:c.origin||'simulation',source:c.source,reviewed:false,uncertain:c.uncertain,version:f.version+1,history:previous(f)};
  }
  return fieldsSchema.parse(next);
 }

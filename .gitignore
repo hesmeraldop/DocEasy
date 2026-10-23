@@ -5,3 +5,8 @@ dist/
 test-results/
 playwright-report/
 *.log
+apps/ios/.expo/
+apps/ios/web-dist/
+apps/ios/ios-bundle/
+apps/ios/ios/
+apps/ios/android/

@@ -1,0 +1,2 @@
+import {MemoryMobileRepository,type MobileRepository} from '../../../../packages/clinical-core/mobile';
+export async function openMobileVault():Promise<MobileRepository>{return new MemoryMobileRepository();}

@@ -1,4 +1,12 @@
-# DocEasy · checkpoint 2: cadastro e prontuário
+# DocEasy · foco em iPhone e iPad
+
+O desenvolvimento agora prioriza o cliente nativo **Expo/React Native em `apps/ios`**, com interface móvel e módulo próprio de Apple Speech. Consulte o [guia de iPhone/iPad](docs/IPHONE-IPAD.md) e a [validação desta etapa](docs/VALIDACAO-IOS.md). No Windows sem conta Apple paga, o Expo Go permite experimentar interface e simulação. A fala nativa e o cofre exigem uma compilação própria, ainda não realizada em Mac/aparelho físico.
+
+- Prévia móvel neste computador: [abrir](http://127.0.0.1:3001/mobile/).
+- Demonstração pelo Expo Go: execute `Iniciar-iPhone-iPad.cmd`.
+- O cliente Windows e a documentação dos checkpoints anteriores permanecem abaixo como histórico.
+
+## Checkpoint 2: cadastro e prontuário
 
 Protótipo funcional para **dados fictícios**, sem APIs pagas. A entrega cobre o fluxo inicial solicitado: escolher paciente, iniciar atendimento, acompanhar conversa simulada, editar anamnese, consultar perguntas de investigação, encerrar captação, revisar e salvar.
 
@@ -84,7 +92,7 @@ Este teste usa `getUserMedia` e Web Audio, sem `MediaRecorder`, upload ou arquiv
 - `docs`: checkpoints, decisões, roteiro e screenshots.
 - `.local` (ignorado pelo Git): banco e chave local de desenvolvimento. Não é incluído no código.
 
-**Adaptação deliberada:** o primeiro frontend é React Web; não é Expo ou aplicativo nativo. Evitamos o custo de infraestrutura adicional nesta máquina. O núcleo TypeScript poderá ser compartilhado com Expo, mas a interface DOM/CSS precisará ser adaptada. O banco é SQLite com uma implementação de repositório isolada; a migração para PostgreSQL exigirá um novo adaptador e migrações, não uma simples troca de configuração. Não existe Prisma nesta entrega.
+**Histórico da primeira entrega:** o primeiro frontend foi React Web; não é Expo ou aplicativo nativo. Evitamos o custo de infraestrutura adicional nesta máquina. O núcleo TypeScript poderá ser compartilhado com Expo, mas a interface DOM/CSS precisará ser adaptada. O banco é SQLite com uma implementação de repositório isolada; a migração para PostgreSQL exigirá um novo adaptador e migrações, não uma simples troca de configuração. Não existe Prisma nesta entrega.
 
 Referências técnicas: [SQLite do Node](https://nodejs.org/api/sqlite.html), [Fastify](https://fastify.dev/docs/latest/Reference/Validation-and-Serialization/), [Vite](https://vite.dev/guide/).
 
@@ -114,6 +122,6 @@ Sem internet, o build e os rascunhos funcionam **enquanto o servidor local estiv
 
 Há testes de tamanhos representativos no Chrome, sem comprovação em hardware Apple/Safari/Expo Go. Os testes de teclado e foco não equivalem a uma auditoria completa de acessibilidade ou desempenho. Os testes de segurança são funcionais e não substituem pentest.
 
-Próxima etapa: definir e integrar transcrição real com avaliação explícita de privacidade, implementar recuperação offline protegida e avançar agenda/documentos. Expo e segurança de armazenamento nativo vêm antes de testar dados reais no iPhone/iPad.
+Prioridade atual: concluir a validação física do cliente Expo e da transcrição Apple, depois sincronização e continuidade do prontuário móvel. Consulte o guia de iPhone/iPad para o estado atual.
 
 Custo recorrente desta entrega: **R$ 0**. Nada foi publicado.

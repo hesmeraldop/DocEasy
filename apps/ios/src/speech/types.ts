@@ -1,0 +1,1 @@
+export type {SpeechPort,SpeechEvent,SpeechCapabilities} from '../../../../packages/ai/speech';

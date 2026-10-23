@@ -1,0 +1,1 @@
+export {openMobileVault} from './vault.web';
