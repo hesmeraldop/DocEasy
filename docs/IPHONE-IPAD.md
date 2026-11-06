@@ -1,5 +1,7 @@
 # DocEasy para iPhone e iPad
 
+Atualização de 05/11/2026: aferições e retificações móveis estão implementadas. Consulte [Continuidade móvel](CONTINUIDADE-MOVEL.md) para experimentar os novos fluxos e seus limites.
+
 A prioridade do desenvolvimento passa a ser o aplicativo iOS/iPadOS. O novo cliente está em `apps/ios`, com Expo SDK 58, React Native 0.88 e núcleo clínico compartilhado. O cliente Windows anterior continua disponível. Esta é uma implementação de desenvolvimento, exclusivamente para dados fictícios.
 
 ## O que está implementado

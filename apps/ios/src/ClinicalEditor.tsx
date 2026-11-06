@@ -1,10 +1,11 @@
+import {VitalsPanel} from './VitalsPanel';
 import {useState} from 'react';
 import {View,Text} from 'react-native';
 import {fieldKeys,fieldLabels,type ClinicalField,type Consultation,type FieldKey} from '../../../packages/clinical-core/index';
 import {Button,Copy,Entry,useUI} from './components';
-export function ClinicalEditor({record,onEdit,onReview,onResolve}:{record:Consultation;onEdit:(key:FieldKey,value:string)=>void;onReview:(key:FieldKey)=>void;onResolve:(key:FieldKey,id:string,accept:boolean)=>void}){
+export function ClinicalEditor({record,onEdit,onReview,onResolve,onVitals}:{record:Consultation;onVitals:(v:Consultation['vitals'])=>void;onEdit:(key:FieldKey,value:string)=>void;onReview:(key:FieldKey)=>void;onResolve:(key:FieldKey,id:string,accept:boolean)=>void}){
  const [all,setAll]=useState(false);const{c}=useUI();const primary:FieldKey[]=['chief','hpi','allergies','medications','systems'];const locked=record.status==='finalized';
- return<View><Copy muted small>Registre apenas o que foi investigado. Campos vazios permanecem não informados.</Copy>{(all?fieldKeys:primary).map(key=><Field key={key} field={record.fields[key]} label={fieldLabels[key]} locked={locked} onEdit={value=>onEdit(key,value)} onReview={()=>onReview(key)} onResolve={(id,accept)=>onResolve(key,id,accept)}/>)}<View style={{borderTopWidth:1,borderColor:c.border,paddingTop:15,marginTop:7}}><Button label={all?'Recolher campos adicionais':'Antecedentes, exame físico e plano'} onPress={()=>setAll(!all)}/></View></View>;
+ return<View><VitalsPanel value={record.vitals} locked={locked} onApply={onVitals}/><Copy muted small>Registre apenas o que foi investigado. Campos vazios permanecem não informados.</Copy>{(all?fieldKeys:primary).map(key=><Field key={key} field={record.fields[key]} label={fieldLabels[key]} locked={locked} onEdit={value=>onEdit(key,value)} onReview={()=>onReview(key)} onResolve={(id,accept)=>onResolve(key,id,accept)}/>)}<View style={{borderTopWidth:1,borderColor:c.border,paddingTop:15,marginTop:7}}><Button label={all?'Recolher campos adicionais':'Antecedentes, exame físico e plano'} onPress={()=>setAll(!all)}/></View></View>;
 }
 function Field({field,label,locked,onEdit,onReview,onResolve}:{field:ClinicalField;label:string;locked:boolean;onEdit:(value:string)=>void;onReview:()=>void;onResolve:(id:string,accept:boolean)=>void}){
  const[showSource,setShowSource]=useState(false);const{c}=useUI();

@@ -1,0 +1,4 @@
+import {View} from 'react-native';
+import {type MobileAddendum} from '../../../packages/clinical-core/mobile';
+import {Copy} from './components';
+export function Addenda({items}:{items:MobileAddendum[]}){return<View style={{gap:14,marginVertical:18}}><Copy bold>Retificações e complementos</Copy>{items.length?items.map(a=><View key={a.id} style={{gap:6,borderLeftWidth:2,borderColor:'#91b9a0',paddingLeft:12}}><Copy small muted>{new Date(a.createdAt).toLocaleString('pt-BR')} · {a.author}</Copy><Copy bold>Motivo: {a.reason}</Copy><Copy>{a.text}</Copy></View>):<Copy muted>Nenhuma retificação registrada.</Copy>}<Copy small muted>Os complementos preservam o atendimento original. Identificação demonstrativa, sem assinatura digital.</Copy></View>;}

@@ -1,5 +1,7 @@
 # DocEasy · foco em iPhone e iPad
 
+Atualização de 05/11/2026: [aferições e retificações móveis](docs/CONTINUIDADE-MOVEL.md) implementadas e verificadas no Windows, sem serviços pagos.
+
 O desenvolvimento agora prioriza o cliente nativo **Expo/React Native em `apps/ios`**, com interface móvel e módulo próprio de Apple Speech. Consulte o [guia de iPhone/iPad](docs/IPHONE-IPAD.md) e a [validação desta etapa](docs/VALIDACAO-IOS.md). No Windows sem conta Apple paga, o Expo Go permite experimentar interface e simulação. A fala nativa e o cofre exigem uma compilação própria, ainda não realizada em Mac/aparelho físico.
 
 - Prévia móvel neste computador: [abrir](http://127.0.0.1:3001/mobile/).

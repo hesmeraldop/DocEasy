@@ -36,3 +36,7 @@ A pedido do usuário, o foco passa a ser o aplicativo nativo Apple e a transcri�
 5. Somente depois, agenda, documentos e preparação independente de segurança/uso clínico.
 
 Guia e limites atuais: `IPHONE-IPAD.md`. O desenvolvimento nativo está iniciado; a aplicação ainda não foi instalada ou comprovada em hardware Apple.
+
+## Continuidade móvel · 05/11/2026
+
+Aferições manuais validadas e retificações imutáveis vinculadas implementadas. Interface de revisão e histórico mostram os novos dados; cofres anteriores recebem lista vazia de complementos na leitura. Guia: CONTINUIDADE-MOVEL.md. Recuperação protegida, conciliação e sincronização continuam como próximas entregas; validação física Apple permanece pendente.
