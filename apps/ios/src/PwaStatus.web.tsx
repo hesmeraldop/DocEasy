@@ -1,0 +1,10 @@
+import {useEffect,useState} from 'react';
+import {View} from 'react-native';
+import {Copy,Notice} from './components';
+type Status={offlineReady:boolean;updateReady:boolean;error:boolean};
+const snapshot=()=>({...((window as unknown as {__doceasyPwa?:Status}).__doceasyPwa||{offlineReady:false,updateReady:false,error:false})});
+export function PwaStatus(){
+ const [status,setStatus]=useState(snapshot),[online,setOnline]=useState(navigator.onLine);
+ useEffect(()=>{const refresh=()=>{setStatus(snapshot());setOnline(navigator.onLine);};window.addEventListener('doceasy-pwa',refresh);window.addEventListener('online',refresh);window.addEventListener('offline',refresh);return()=>{window.removeEventListener('doceasy-pwa',refresh);window.removeEventListener('online',refresh);window.removeEventListener('offline',refresh);};},[]);
+ return <View style={{gap:10,marginVertical:10}}><Copy bold>Aplicativo PWA</Copy><Copy small>{online?'Com conexão':'Sem conexão — captação por serviço do navegador indisponível'}</Copy><Copy small>{status.offlineReady?'Interface disponível offline neste navegador.':'Preparando a interface para uso offline…'}</Copy>{status.error&&<Notice error message="Não foi possível preparar o modo offline. Confira HTTPS, espaço no aparelho e as permissões do navegador."/>}{status.updateReady&&<Notice message="Atualização disponível. Salve o atendimento e finalize a transcrição temporária antes de fechar todas as janelas do app. Reabra para atualizar."/>}<Copy small muted>Instale pelo Safari: Compartilhar → Adicionar à Tela de Início → Abrir como App. No iPad, use o menu de compartilhamento da barra do Safari. A fala pode variar entre o Safari e a janela instalada; teste nos dois. Se indisponível, preencha manualmente ou use o ditado do teclado do iOS e confira o texto.</Copy></View>;
+}

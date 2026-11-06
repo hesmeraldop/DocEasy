@@ -40,3 +40,12 @@ Guia e limites atuais: `IPHONE-IPAD.md`. O desenvolvimento nativo está iniciado
 ## Continuidade móvel · 05/11/2026
 
 Aferições manuais validadas e retificações imutáveis vinculadas implementadas. Interface de revisão e histórico mostram os novos dados; cofres anteriores recebem lista vazia de complementos na leitura. Guia: CONTINUIDADE-MOVEL.md. Recuperação protegida, conciliação e sincronização continuam como próximas entregas; validação física Apple permanece pendente.
+
+
+## Preparação do teste físico · 05/11/2026
+
+Corrigidas condições de corrida na abertura/parada do ditado, liberação após falha, mensagens de ausência de fala/entrada e confirmação de parciais. Resultados repetidos reutilizam o estado visual. Pacote-fonte e script de compilação local em Mac preparados; compilação Swift, assinatura e teste físico permanecem pendentes. Consulte PREPARAR-IPHONE.md e TRANSCRICAO-TESTES.md. A conclusão dos testes Windows não representa conclusão de todas as funcionalidades do produto.
+
+
+## Checkpoint PWA — 06/11/2026
+PWA pública instalável pelo Safari, interface offline, cofre web criptografado por senha e regressões de transcrição. Ver docs/PWA-VALIDACAO.md e INSTALAR-PWA.md. A validação física no iPhone/iPad e os requisitos de produção continuam pendentes.

@@ -53,6 +53,7 @@ export async function buildApp(options:{directory?:string;password?:string;stati
  });
  app.get('/api/audit',async()=>({valid:store.verifyAudit(),events:store.db.prepare('SELECT seq,at,action,record_id FROM audit ORDER BY seq DESC LIMIT 100').all()}));
  if(options.static!==false&&existsSync(resolve('apps/ios/web-dist/index.html'))){
+  app.get('/mobile/index.html',async(_,reply)=>reply.redirect('/mobile/'));
   await app.register(staticFiles,{root:resolve('apps/ios/web-dist'),prefix:'/mobile/',decorateReply:false});
   app.get('/mobile',async(_,reply)=>reply.redirect('/mobile/'));
  }

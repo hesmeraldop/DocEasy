@@ -1,4 +1,10 @@
+# Teste no iPhone/iPad por PWA
+
+Abra [DocEasy PWA](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/). Consulte [INSTALAR-PWA.md](INSTALAR-PWA.md) e [resultados dos testes](docs/PWA-VALIDACAO.md). A versão web agora oferece instalação pelo Safari, interface offline e cofre de teste criptografado por senha. Apenas dados fictícios; fala real no iOS ainda exige validação física.
+
 # DocEasy · foco em iPhone e iPad
+
+Preparação de teste físico: [instruções para compilar e instalar](PREPARAR-IPHONE.md). [Correções e testes da transcrição](docs/TRANSCRICAO-TESTES.md). O pacote entregue é código-fonte; a instalação nativa ainda exige Mac/Xcode e assinatura.
 
 Atualização de 05/11/2026: [aferições e retificações móveis](docs/CONTINUIDADE-MOVEL.md) implementadas e verificadas no Windows, sem serviços pagos.
 
@@ -120,7 +126,7 @@ O primeiro fluxo funciona; as fases completas do prompt mestre ainda não estão
 
 Ainda faltam: lista de problemas ativos e reconciliação clínica atual, agenda, anexos, receitas/documentos/PDF, CID, modelos adaptativos, desfazer/refazer clínico completo, provedor real de IA/transcrição, offline durável no navegador, service worker, sincronização entre dispositivos, backups independentes com restauração validada e validação regulatória.
 
-Sem internet, o build e os rascunhos funcionam **enquanto o servidor local estiver acessível**. Se o servidor cair, a aba mantém as alterações em memória e mostra falha. Fechar a aba perde alterações ainda não salvas. Isto não é um PWA offline nem sincronização implementada.
+Sem internet, o build e os rascunhos funcionam **enquanto o servidor local estiver acessível**. Se o servidor cair, a aba mantém as alterações em memória e mostra falha. Fechar a aba perde alterações ainda não salvas. Essa descrição é do cliente Windows com servidor local. A PWA para iPhone/iPad tem interface offline e cofre próprios; veja INSTALAR-PWA.md. Não há sincronização entre os clientes.
 
 Há testes de tamanhos representativos no Chrome, sem comprovação em hardware Apple/Safari/Expo Go. Os testes de teclado e foco não equivalem a uma auditoria completa de acessibilidade ou desempenho. Os testes de segurança são funcionais e não substituem pentest.
 
