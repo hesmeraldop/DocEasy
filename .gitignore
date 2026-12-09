@@ -12,3 +12,45 @@ apps/ios/ios/
 apps/ios/android/
 
 Entregas/
+
+# Configuração privada e credenciais
+.env.*
+!.env.example
+.envrc
+.npmrc
+.aws/
+.ssh/
+credentials.json
+service-account*.json
+*.key
+*.pem
+*.pfx
+*.p12
+*.mobileprovision
+
+# Dados locais, cópias e mídias de consulta
+data/
+backups/
+exports/
+recordings/
+transcripts/
+transcricoes/
+prontuarios/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.sqlitedb
+*.wav
+*.m4a
+*.mp3
+*.aac
+*.ogg
+*.opus
+*.webm
+*.zip
+*.tar
+*.tar.gz
+*.tgz

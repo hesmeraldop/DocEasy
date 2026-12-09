@@ -49,3 +49,11 @@ Corrigidas condições de corrida na abertura/parada do ditado, liberação apó
 
 ## Checkpoint PWA — 06/11/2026
 PWA pública instalável pelo Safari, interface offline, cofre web criptografado por senha e regressões de transcrição. Ver docs/PWA-VALIDACAO.md e INSTALAR-PWA.md. A validação física no iPhone/iPad e os requisitos de produção continuam pendentes.
+
+## Próximas fases propostas
+
+1. **Central web e edição clínica.** Construir uma central de consultas com atualização em tempo real no navegador do ambulatório, edição de cada seção e cópia integral ou seletiva com revisão humana. Definir um formato de dados versionado e procedência para cada informação.
+2. **Importação do ChatGPT convencional e SOAP.** Definir uma importação explícita de texto ou dados estruturados produzidos em conversa. Validar campos e autoria, apresentar prévia e organizar em Subjetivo, Objetivo, Avaliação e Plano. Não depender de uma integração com modo Work ou Codex durante o atendimento. Validar o contrato e as condições de tratamento dos dados antes de integrar pacientes reais.
+3. **Identidade, armazenamento e interoperabilidade.** Avaliar contas, papéis, autenticação segura, trilha de alterações, backups e testes de recuperação. Usar banco protegido e gestão de chaves separados do GitHub. Sincronizar iPhone, iPad e computador com versão esperada, conciliação e autorização por usuário.
+4. **Transcrição e assistência adaptativa.** Validar pt-BR, latência, negações, correções e interrupções em aparelhos reais. Estudar transcrição em tempo real e perguntas adaptativas de anamnese com indicação de incerteza, supervisão humana e controle explícito de qualquer processamento externo.
+5. **Prontidão para piloto.** Validar acessibilidade, segurança, fluxo clínico e continuidade operacional, assim como agenda, documentos e exportação, antes de considerar uso real.
