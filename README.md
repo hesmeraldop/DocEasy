@@ -2,6 +2,10 @@
 
 DocEasy é um protótipo de prontuário para desenvolver e testar, com dados fictícios, o fluxo de um atendimento médico. O foco é acompanhar a conversa, organizar a anamnese sem inventar fatos e manter cada conclusão sujeita à revisão manual. O GitHub guarda código, migrações, testes e documentação. Dados de atendimento, chaves e backups ficam fora do repositório.
 
+## Documentos médicos na web
+
+[Abra a PWA do DocEasy](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/) e escolha a demonstração temporária ou o cofre de teste. Em **Documentos**, crie rascunhos A4 de receituário simples, controle especial em duas vias, atestado e relatório. Há preenchimento manual ou pelo cadastro local, perfis de teste, prévia, PDF e impressão. Use somente dados fictícios. A emissão clínica permanece bloqueada. Consulte o [guia de documentos e limites regulatórios](docs/DOCUMENTOS.md).
+
 ## Funcionalidades
 
 - Cadastro completo e rápido, busca de pacientes, validação e controle de duplicidades.

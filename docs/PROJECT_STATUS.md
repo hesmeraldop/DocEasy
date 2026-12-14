@@ -1,5 +1,7 @@
 # Estado do projeto
 
+Atualização de 14/12/2026 — [Documentos da PWA](DOCUMENTOS.md). A geração local de quatro tipos de rascunho PDF está implementada no cliente web Expo. A validação de habilitação, a assinatura, a integração ao SNCR e a emissão para uso real estão pendentes.
+
 Data de inventário: 09/12/2026. Protótipo para dados fictícios. Os relatórios abaixo documentam a validação de cada etapa.
 
 | Estado | Escopo |

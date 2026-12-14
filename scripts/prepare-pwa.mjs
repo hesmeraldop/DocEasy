@@ -1,10 +1,11 @@
-import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
+import {copyFile,readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
 import {resolve,relative} from 'node:path';
 import {createHash} from 'node:crypto';
 import {deflateSync} from 'node:zlib';
 const root=resolve(import.meta.dirname,'../apps/ios/web-dist');
 const base='/mobile/';
 await mkdir(resolve(root,'icons'),{recursive:true});
+await copyFile(resolve(root,'../src/documents/missao-velha.png'),resolve(root,'icons/missao-velha.png'));
 function crc32(data){let crc=0xffffffff;for(const b of data){crc^=b;for(let i=0;i<8;i++)crc=(crc>>>1)^(0xedb88320&-(crc&1));}return (crc^0xffffffff)>>>0;}
 function chunk(type,data){const label=Buffer.from(type),size=Buffer.alloc(4),crc=Buffer.alloc(4);size.writeUInt32BE(data.length);crc.writeUInt32BE(crc32(Buffer.concat([label,data])));return Buffer.concat([size,label,data,crc]);}
 function icon(size){

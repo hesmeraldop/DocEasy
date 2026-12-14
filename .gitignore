@@ -54,3 +54,7 @@ prontuarios/
 *.tar
 *.tar.gz
 *.tgz
+
+# Documentos exportados ou preenchidos fora da aplicação
+*.pdf
+*.docx
