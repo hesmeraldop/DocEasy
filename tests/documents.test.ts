@@ -6,7 +6,7 @@ import {sampleProfiles} from '../packages/clinical-core/documentProfiles';
 import {PDFDocument} from '../apps/ios/node_modules/pdf-lib/cjs/index.js';
 
 const example={...newDraft(),doctor:sampleProfiles.professionals[0],facility:sampleProfiles.facilities[0],
-  patient:'Exemplo fictício',identifier:'000.000.000-00',address:'Rua de Exemplo, 1',days:'23',report:'Exemplo de relatório',
+  age:'32 anos',sex:'Feminino',patient:'Exemplo fictício',identifier:'000.000.000-00',address:'Rua de Exemplo, 1',days:'23',report:'Exemplo de relatório',
   drugs:[{name:'Produto fictício',amount:'01 (uma) unidade',instructions:'Exemplo de posologia.'}]};
 let draw:Awaited<ReturnType<typeof createLayout>>;
 beforeAll(async()=>{draw=await createLayout();});
@@ -15,7 +15,7 @@ describe('Documentos de demonstração',()=>{
     const data={...example,kind};
     expect(issue(data)).toBe('');
     const sheets=draw(data);
-    expect(sheets).toHaveLength(kind===types[1]?2:1);
+    expect(sheets).toHaveLength(kind===types[1]||kind===types[4]?2:1);
     const logo=readFileSync('apps/ios/src/documents/missao-velha.png');
     const pdf=await PDFDocument.load(await exportPDF(sheets,logo));
     expect(pdf.getPageCount()).toBe(sheets.length);

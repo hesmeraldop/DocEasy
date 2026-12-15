@@ -1,0 +1,74 @@
+import {expect,it,describe} from 'vitest';
+import {types,createLayout} from '../apps/ios/src/documents/layout';
+import {PDFDocument} from '../apps/ios/node_modules/pdf-lib/cjs/index.js';
+import {fixture} from './portalFixture';
+
+describe('Portal privado',()=>{
+  it('nega anonimato, origem externa, autoaprovação, falso perfil e liberação sem permissão',async()=>{
+    const {call,login,profile,entry}=fixture();
+    expect((await call('')).status).toBe(401);
+    expect((await call('medico',{action:'profile',revision:0,profile},undefined,'https://other.invalid')).status).toBe(403);
+    const {me}=await login('admin');
+    expect((await call('admin',{action:'approve',verified:true,revision:0,uid:me.uid})).status).toBe(403);
+    expect((await call('medico',{action:'release',enabled:true,confirmed:true})).status).toBe(403);
+    const doc={id:crypto.randomUUID(),revision:0,account:0};
+    expect((await call('medico',{action:'save',...doc,entry:{...entry,doctor:profile.doctor}})).status).toBe(422);
+    expect((await call('medico',{action:'save',...doc,entry})).status).toBe(200);
+    expect((await call('medico',{action:'final',...doc,revision:1,confirmed:true})).status).toBe(403);
+    expect((await login('admin')).records).toHaveLength(0);
+  });
+  it('detecta conflito, recupera a versão anterior e cifra dados clínicos',async()=>{
+    const {call,login,entry,db}=fixture();
+    const cmd={action:'save',account:0,id:crypto.randomUUID(),revision:0,entry};
+    expect((await call('medico',cmd)).status).toBe(200);
+    expect((await call('medico',cmd)).status).toBe(409);
+    expect((await call('medico',{...cmd,revision:1,entry:{...entry,draft:{...entry.draft,patient:'Outro Exemplo'}}})).status).toBe(200);
+    expect((await call('medico',{action:'restore',id:cmd.id,account:0,revision:2,version:1})).status).toBe(200);
+    const session=await login();
+    expect(session.records[0].draft.patient).toBe(entry.draft.patient);
+    expect(session.records[0].revision).toBe(3);
+    expect(JSON.stringify(db.prepare('select * from records').all())).not.toContain(entry.draft.patient);
+    expect(session.audit.some(a=>a.event==='rascunho restaurado')).toBe(true);
+  });
+  it.each(types)('emite, isola, reimprime e cancela %s',async kind=>{
+    const {enroll,call,entry,files,profile,login}=fixture();
+    const me=await enroll();
+    expect(me.state).toBe('verified');
+    const doc={id:crypto.randomUUID(),revision:0,account:me.revision};
+    const draft={...entry.draft,kind};
+    expect((await call('medico',{action:'save',...doc,entry:{...entry,draft}})).status).toBe(200);
+    const confirm={action:'final',...doc,revision:1,confirmed:true};
+    expect((await call('medico',{...confirm,confirmed:false})).status).toBe(422);
+    expect((await call('medico',confirm)).status).toBe(200);
+    expect((await call('medico',confirm)).status).toBe(409);
+    const path='/api/pdf/'+doc.id;
+    const result=await call('medico',undefined,path);
+    expect(result.status).toBe(200);
+    expect(result.headers.get('cache-control')).toContain('no-store');
+    const bytes=await result.arrayBuffer();
+    const pdf=await PDFDocument.load(bytes);
+    expect(pdf.getTitle()).toContain('assinatura manuscrita');
+    expect(pdf.getPageCount()).toBe(kind===types[1]||kind===types[4]?2:1);
+    const draw=await createLayout();
+    const sheets=draw({...draft,doctor:{...profile.doctor,authorized:true},portal:true},'TESTE');
+    expect(JSON.stringify(sheets)).not.toContain('RASCUNHO');
+    expect((await (await call('medico',undefined,path)).arrayBuffer())).toEqual(bytes);
+    expect((await call('admin',undefined,path)).status).toBe(403);
+    expect((await call('medico',{action:'save',...doc,revision:2,entry})).status).toBe(409);
+    expect((await call('medico',{action:'cancel',...doc,revision:2})).status).toBe(200);
+    expect((await call('medico',undefined,path)).status).toBe(403);
+    expect(files.size).toBe(1);
+    expect((await login()).records[0].state).toBe('cancelled');
+  });
+  it('retira a habilitação ao mudar perfil e impede reutilização de CRM e acesso revogado',async()=>{
+    const {enroll,profile,call,login}=fixture();
+    const {uid,revision}=await enroll();
+    expect((await call('medico',{action:'profile',revision,profile})).status).toBe(200);
+    expect((await login()).me.state).toBe('pending');
+    await call('outro',{action:'profile',revision:0,profile});
+    const {me}=await login('outro');
+    expect((await call('admin',{action:'approve',uid:me.uid,verified:true,revision:1})).status).toBe(409);
+    expect((await call('admin',{action:'revoke',uid,revision:revision+1})).status).toBe(200);
+    expect((await call('medico')).status).toBe(403);
+  });
+});

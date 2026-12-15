@@ -1,18 +1,23 @@
 import {PDFDocument, StandardFonts, degrees, rgb} from 'pdf-lib';
 import type {Profiles} from '../../../../packages/clinical-core/documentProfiles';
 
-export const types = ['Receituário simples','Controle especial','Atestado médico','Relatório médico'] as const;
+export const types = ['Receituário simples','Controle especial','Atestado médico','Relatório médico','Antimicrobianos'] as const;
 export type Kind = typeof types[number];
 export function today(now=new Date()){
   return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
 }
-export const emptyDrug = () => ({name:'',amount:'',instructions:''});
+export const emptyDrug = () => ({name:'',amount:'',instructions:'',strength:'',form:'',route:'',duration:''});
 export const newDraft = () => ({
   kind:types[0] as Kind, date:today(), patient:'', address:'', identifier:'',
-  drugs:[emptyDrug()], days:'', start:today(), consent:false, cid:'', report:''
+  age:'',sex:'',passport:false,free:false,body:'',half:false,drugs:[emptyDrug()], days:'', start:today(), consent:false, cid:'', report:''
 });
 export type Draft = ReturnType<typeof newDraft>;
-export type Input = Draft & {doctor:Profiles['professionals'][number]; facility?:Profiles['facilities'][number]};
+export type Input = Omit<Draft,'drugs'> & {
+  drugs:(Pick<Draft['drugs'][number],'name'|'amount'|'instructions'> & Partial<Draft['drugs'][number]>)[];
+  doctor:Profiles['professionals'][number] & {specialty?:string};
+  facility?:Profiles['facilities'][number] & {logo?:string;cnpj?:string;cnes?:string};
+  portal?:boolean
+};
 export const W=595.276, H=841.89;
 export const logoPath='/mobile/icons/missao-velha.png';
 const faces={regular:StandardFonts.Helvetica,bold:StandardFonts.HelveticaBold,italic:StandardFonts.HelveticaOblique};
@@ -39,7 +44,9 @@ export function issue(d:Input){
   if(d.kind===types[2])return !/^[1-9]\d{0,2}$/.test(d.days)||!d.start?'Informe o início e a duração de 1 a 999 dias.':'';
   if(d.kind===types[3])return d.report.trim()?'':'Escreva o relatório.';
   if(!d.address.trim())return 'Informe o endereço completo do paciente.';
-  if(d.kind===types[1]&&(!d.identifier.trim()||d.drugs.length>3))return 'Informe CPF fictício e use até três itens no modelo especial.';
+  if(d.kind===types[1]&&(!d.identifier.trim()||d.drugs.length>3))return 'Informe o documento de identificação e use até três itens no modelo especial.';
+  if(d.kind===types[4]&&(!d.age.trim()||!d.sex))return 'Informe a idade e o sexo do paciente.';
+  if(d.free&&d.kind===types[0])return d.body.trim()?'':'Escreva a prescrição.';
   if(!d.drugs.length||d.drugs.some(m=>!m.name.trim()||!m.amount.trim()||!m.instructions.trim()))return 'Complete o medicamento, a quantidade e a posologia de cada item.';
   return '';
 }
@@ -69,8 +76,11 @@ export async function createLayout(){
     }
     return lines;
   }
-  return function layout(d:Input):Sheet[]{
+  return function layout(d:Input,printId?:string):Sheet[]{
     const {doctor:p,facility:f}=d;
+    const anti=d.kind===types[4], half=d.half&&d.kind===types[0];
+    const idLabel=d.passport?'Passaporte: ':'CPF: ';
+    const part=half?H/2:H;
     const crm='CRM/'+p.uf+': '+p.crm+(p.rqe?' • RQE '+p.rqe:'');
     const location=f?f.city+' - '+f.uf:'';
     const date=(location?location+', ':'')+(d.date?new Date(d.date+'T12:00:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'}):'___ de __________ de ______')+'.';
@@ -95,9 +105,9 @@ export async function createLayout(){
       return d.drugs.map((drug,index)=>{
         const quantities=wrap(drug.amount.trim()||'Quantidade',prescriptionWidth*.42,fontSize,'bold');
         const quantityWidth=Math.max(...quantities.map(value=>measure(value,fontSize,'bold')));
-        const names=wrap((index+1)+'. '+(drug.name.trim()||'Medicamento'),
+        const names=wrap((index+1)+'. '+[drug.name.trim()||'Medicamento',drug.strength,drug.form].filter(Boolean).join(' • '),
           prescriptionWidth-quantityWidth-2*gap-minRule,fontSize,'bold');
-        const instructions=wrap(drug.instructions||'Posologia',prescriptionWidth-10,fontSize,'regular');
+        const instructions=wrap([drug.instructions||'Posologia',drug.route,drug.duration].filter(Boolean).join(' • '),prescriptionWidth-10,fontSize,'regular');
         return {names,quantities,instructions,lineCount:names.length+quantities.length-1+instructions.length};
       });
     }
@@ -116,7 +126,7 @@ export async function createLayout(){
       page=[]; pages.push(page);
     }
     function logo(x:number,y:number,width:number){
-      if(f?.name==='Hospital Geral de Missão Velha'&&f.city==='Missão Velha'&&f.uf==='CE')
+      if(d.portal?f?.logo:f?.name==='Hospital Geral de Missão Velha'&&f.city==='Missão Velha'&&f.uf==='CE')
         page.push({type:'logo',x,y,width,height:width*1044/1453});
     }
     if(d.kind===types[1]){
@@ -124,13 +134,16 @@ export async function createLayout(){
         begin();logo(30,15,77);
         center('RECEITA DE CONTROLE ESPECIAL',34,15.5,'bold',323,412);
         if(f)center(f.name,51,11,'bold',323,408);
-        center(via+' • RASCUNHO',64,9,'bold',323);
+        center(via+(printId?'':' • RASCUNHO'),64,9,'bold',323);
         function section(s:string,y:number){box(y,17);center(s,y+12,10.5,'bold');}
         function field(s:string,y:number,x=30,max=535){text(s,x,y,9.8,'regular',max);}
         section('IDENTIFICAÇÃO DO EMITENTE',76);
         field('Nome do profissional: '+p.name,111);
         field('CRM/UF: '+p.crm+'/'+p.uf+(p.rqe?' • RQE '+p.rqe:''),133);
-        if(f){
+        if(d.portal){
+          field('Endereço profissional: '+p.address,153);
+          field('Telefone: '+p.contact+(f?' • '+location+(f.cnes?' • CNES '+f.cnes:f.cnpj?' • CNPJ '+f.cnpj:''):''),174);
+        }else if(f){
           field('Endereço completo: '+f.address+' • CEP '+f.zip,155);
           field('Cidade: '+f.city,177,30,340);field('UF: '+f.uf,177,380);
         }else{
@@ -138,7 +151,7 @@ export async function createLayout(){
         }
         section('IDENTIFICAÇÃO DO PACIENTE',190);
         field('NOME COMPLETO: '+d.patient,226);field('ENDEREÇO COMPLETO: '+d.address,249);
-        field('CPF: '+d.identifier,272);
+        field(idLabel+d.identifier,272);
         section('PRESCRIÇÃO',287);
         let y=329;
         for(const lines of drugLines()){
@@ -149,34 +162,39 @@ export async function createLayout(){
         text('DATA: '+shortDate(d.date),37,574,10,'bold');
         text('IDENTIFICAÇÃO E ASSINATURA DO PRESCRITOR:',37,595,10,'bold');
         section('IDENTIFICAÇÃO DO COMPRADOR',682);
-        field('NOME COMPLETO:',715);field('CPF:',734);
+        field('NOME COMPLETO:',715);field(d.portal?'CPF ou passaporte (estrangeiro):':'CPF:',734);
         field('ENDEREÇO COMPLETO:',753);field('CIDADE:',772);field('UF:',772,230);field('TELEFONE:',791);
         text('1ª via – Retenção pela Farmácia / 2ª via – Paciente',565,809,9,'bold',535,'right');
       }
     }else{
       const certificate=d.kind===types[2],report=d.kind===types[3];
+      let via='';
       function standard(){
-        begin();logo(51,19,97.8);
+        begin();logo(51,half?8:19,half?72:97.8);
         if(f){
           const x=page.length?174:51;
-          text(f.name,x,42,14,'bold',544-x);text(f.address,x,59,10.5,'regular',544-x);
-          text(location+' - CEP '+f.zip,x,74,10.5,'regular',544-x);
+          text(f.name,x,half?22:42,14,'bold',544-x);text(f.address,x,half?36:59,10.5,'regular',544-x);
+          text(location+' - CEP '+f.zip,x,half?49:74,10.5,'regular',544-x);
         }
-        center(certificate?'ATESTADO MÉDICO':report?'RELATÓRIO MÉDICO':'RECEITUÁRIO MÉDICO',124,15,'bold');
+        center(certificate?'ATESTADO MÉDICO':report?'RELATÓRIO MÉDICO':anti?'RECEITUÁRIO DE ANTIMICROBIANOS':'RECEITUÁRIO MÉDICO',half?72:124,15,'bold');
+        if(anti)center(via,139,9,'bold');
         const label=certificate?'NOME DO(A) PACIENTE:':'PACIENTE:';
         const offset=51+measure(label,11,'bold')+6;
-        text(label,51,157,11,'bold');
-        text((d.patient||'________________________________________')+(d.identifier?' • CPF: '+d.identifier:''),offset,157,11,'regular',544-offset);
+        text(label,51,half?93:157,11,'bold');
+        text((d.patient||'________________________________________')+(d.identifier?' • '+idLabel+d.identifier:''),offset,half?93:157,11,'regular',544-offset);
         if(!certificate){
-          text('ENDEREÇO:',51,180,11,'bold');text(d.address||'________________________________________',125,180,11,'regular',419);
-          if(!report)text('PRESCRIÇÃO:',51,208,11,'bold');
+          text('ENDEREÇO:',51,half?109:180,11,'bold');text(d.address||'________________________________________',125,half?109:180,11,'regular',419);
+          if(anti)text('IDADE: '+d.age+'     SEXO: '+d.sex,51,201);
+          if(!report)text('PRESCRIÇÃO:',51,half?130:anti?223:208,11,'bold');
         }
-        const y=certificate?371:report?648:594;
+        const y=half?284:certificate?371:report?648:594;
         text(date,544,y,11,'regular',493,'right');
         center('_______________________________________________',y+60);
         center(p.name,y+77,11,'bold');center(crm,y+93);
-        center(p.address+' • '+p.contact,y+110,9);
+        center(p.address+' • '+p.contact,y+110,9);if(p.specialty)center(p.specialty,y+122,9);
       }
+      for(const copy of (anti?['1ª via – Paciente','2ª via – Retenção pela Farmácia']:[''])){
+      via=copy;
       standard();
       if(certificate){
         text('Atesto, para os devidos fins, que o(a) paciente acima identificado(a) foi submetido(a) a',71,195);
@@ -194,18 +212,27 @@ export async function createLayout(){
           text(line,51,y);y+=16;
         }
       }else{
-        let y=235;
-        for(const lines of drugLines()){
-          if(lines.lineCount>22)throw new Error('Um item excede a área de prescrição. Revise o texto.');
-          if(y+lineHeight*(lines.lineCount-1)>557){standard();y=235;}
+        const top=half?150:anti?247:235, bottom=half?263:557;
+        let y=top;
+        if(d.free&&d.kind===types[0]){
+          for(const line of wrap(d.body,490,11,'regular')){
+            if(y>bottom){standard();y=top;}
+            text(line,51,y);y+=16;
+          }
+        }else for(const lines of drugLines()){
+          const height=lineHeight*(lines.lineCount-1);
+          if(height>bottom-top)throw new Error('Um item excede a área de prescrição. Use A4 completo ou revise o texto.');
+          if(y+height>bottom){standard();y=top;}
           y=drawDrug(lines,y);
         }
+      }
       }
     }
     pages.forEach((sheet,i)=>{
       page=sheet;
-      text('RASCUNHO',105,545,64,'bold',435,'left',true);
-      center(warning+' • DocEasy • '+(i+1)+'/'+pages.length,825,9,'bold');
+      if(!printId)text('RASCUNHO',half?163:105,half?307:545,half?46:64,'bold',435,'left',true);
+      const footer=printId?'Via para assinatura manuscrita • Sem assinatura eletrônica • '+printId:warning+' • DocEasy';
+      center(footer+' • '+(i+1)+'/'+pages.length,part-(half?6:16),half?8:9,'bold');
     });
     return pages;
   };
@@ -213,7 +240,7 @@ export async function createLayout(){
 
 export async function exportPDF(sheets:Sheet[],logo:Uint8Array){
   const pdf=await PDFDocument.create();
-  pdf.setTitle('DocEasy • '+warning);
+  pdf.setTitle('DocEasy • '+(sheets.some(sheet=>sheet.some(i=>i.type==='text'&&i.stamp))?warning:'Impressão para assinatura manuscrita'));
   const fonts={regular:pdf.embedStandardFont(faces.regular),bold:pdf.embedStandardFont(faces.bold),italic:pdf.embedStandardFont(faces.italic)};
   const image=sheets.some(s=>s.some(i=>i.type==='logo'))?await pdf.embedPng(logo):null;
   for(const sheet of sheets){

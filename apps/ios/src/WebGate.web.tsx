@@ -6,7 +6,13 @@ import {hasBrowserVault,openEncryptedBrowserVault} from './storage/browserVault'
 import {selectBrowserVault} from './storage/vault.web';
 import {MemoryMobileRepository} from '../../../packages/clinical-core/mobile';
 
+import {Portal} from './Portal.web';
+
 export function WebGate({children}:{children:ReactNode}){
+ const [legacy,show]=useState(false);
+ return window.docEasyRelease&&!legacy?<Portal legacy={()=>show(true)}/>:<LocalGate>{children}</LocalGate>;
+}
+function LocalGate({children}:{children:ReactNode}){
  const {c}=useUI();
  const [ready,setReady]=useState(false),[checking,setChecking]=useState(true),[exists,setExists]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[challenge,setChallenge]=useState(false);
  const resolvePassword=useRef<((value:string|null)=>void)|null>(null);
