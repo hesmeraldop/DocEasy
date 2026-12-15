@@ -33,7 +33,7 @@ test('quatro modelos, prévia, emissão bloqueada e PDF local',async({page})=>{
   await page.getByLabel('Posologia, via e duração').fill('Texto ilustrativo');
   await expect(page.locator('.canvas')).toContainText('Item fictício');
   await page.locator('summary').click();
-  const facility=page.getByLabel('Estabelecimento',{exact:true});
+  const facility=page.locator('details select').last();
   await expect(facility).toHaveValue('-1');
   await expect(page.locator('.canvas image')).toHaveCount(0);
   await facility.selectOption('0');
