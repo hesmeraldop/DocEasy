@@ -4,7 +4,9 @@ DocEasy é um protótipo de prontuário para desenvolver e testar, com dados fic
 
 ## Documentos médicos na web
 
-[Abra a PWA do DocEasy](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/) e escolha a demonstração temporária ou o cofre de teste. Em **Documentos**, crie rascunhos A4 de receituário simples, controle especial em duas vias, atestado e relatório. Há preenchimento manual ou pelo cadastro local, perfis de teste, prévia, PDF e impressão. Use somente dados fictícios. A emissão clínica permanece bloqueada. Consulte o [guia de documentos e limites regulatórios](docs/DOCUMENTOS.md).
+[Abrir o portal privado](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/) · [Guia de configuração, emissão e limites](docs/PORTAL.md) · [Histórico de alterações](CHANGELOG.md).
+
+A PWA 0.5.0 inclui os três receituários, atestado e relatório. O piloto está restrito e usa dados fictícios. Emissão clínica suspensa até validação institucional e conferência da habilitação individual. O PDF final é destinado à impressão e assinatura manuscrita. A demonstração e o cofre anteriores permanecem em **Ajustes**.
 
 ## Funcionalidades
 
@@ -36,6 +38,7 @@ Instale Git, Node.js 24 ou superior e npm. O SQLite usa a API do Node. Execute o
     cd DocEasy
     npm ci
     npm ci --prefix apps/ios
+    npm ci --prefix apps/portal
     npm run build
     npm start
 
@@ -66,7 +69,8 @@ Nenhuma chave de API ou conta da OpenAI é necessária. Configuração de produ�
 Use Chrome instalado para npm run test:e2e. Compile o desktop e exporte a PWA antes do Playwright. Para repetir os cenários móveis em WebKit, execute npx playwright install webkit e npx playwright test --config playwright.webkit.config.ts.
 
 - **Desktop** — npm run build gera dist. npm start serve o frontend e a API local no mesmo endereço.
-- **PWA** — npm run mobile:export:web prepara apps/ios/web-dist. Reinicie o servidor local para abrir /mobile/. Para hospedar, execute node scripts/package-pwa.mjs após exportar e publique somente Entregas/doceasy-pwa-site/dist em um servidor estático HTTPS preservando /mobile/. Veja [instalação PWA](INSTALAR-PWA.md).
+- **Portal privado** — siga [o guia do servidor e da PWA](docs/PORTAL.md). O pacote estático sozinho não atende ao portal.
+- **PWA de demonstração local** — npm run mobile:export:web prepara apps/ios/web-dist. Reinicie o servidor local para abrir /mobile/. Para hospedar, execute node scripts/package-pwa.mjs após exportar e publique somente Entregas/doceasy-pwa-site/dist em um servidor estático HTTPS preservando /mobile/. Veja [instalação PWA](INSTALAR-PWA.md).
 - **iOS** — npm run mobile:export:ios gera JavaScript. Para compilar a aplicação e a ponte Swift, siga a [preparação no Mac](PREPARAR-IPHONE.md). No Windows, Iniciar-iPhone-iPad.cmd abre a demonstração de interface pelo Expo Go.
 
 ## Limites e continuidade

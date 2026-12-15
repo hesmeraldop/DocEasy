@@ -1,5 +1,12 @@
 # Checkpoints do DocEasy
 
+## Próximas entregas após 0.5.0
+
+1. Verificar a sessão real autorizada, o salvamento entre dispositivos e a recuperação de acesso. Ensaiar AirPrint e a atualização de instalações existentes sem perda de dados.
+2. Antes de dados reais, validar contratos e tratamento de dados, custódia e rotação de chaves, cópias independentes com restauração ensaiada, homologação de formulários, perfis e marcas. Testar falhas de rede e recuperação de arquivos órfãos.
+3. Ampliar autenticação, gestão de usuários, diretório de pacientes, filtros, paginação e trilha de auditoria. Medir limites e custos antes de ampliar o público.
+4. Planejar integração segura com o ChatGPT convencional para receber transcrições e organizar anamnese, exame físico, SOAP, receitas, encaminhamentos e solicitações de exames com revisão médica. Nenhuma transferência desta integração foi implementada.
+
 ## Primeira entrega
 
 - Preparação e diagnóstico: executados; pasta original bloqueada pelo Windows. Pasta alternativa autorizada usada.

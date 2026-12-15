@@ -1,5 +1,7 @@
 # Instalar o DocEasy como PWA no iPhone ou iPad
 
+**Portal privado 0.5.0**. Acesse [DocEasy](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/) com a conta autorizada. No Safari, escolha Compartilhar e Adicionar à Tela de Início. Reabra conectado. No portal, consulte Ajustes para verificar a versão ou abrir o cofre de teste antigo. Veja [o guia](docs/PORTAL.md). O restante deste arquivo descreve a demonstração anterior e a hospedagem local.
+
 Esta é uma versão de teste, apenas com dados fictícios. Não precisa de Mac, IPA, Expo Go ou conta Apple Developer paga. A instalação usa um endereço HTTPS aberto no Safari.
 
 ## Instalação

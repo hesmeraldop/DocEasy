@@ -1,5 +1,17 @@
 # Estado do projeto
 
+## 15/12/2026 · Portal 0.5.0 · Sites v5
+
+Publicação privada concluída. A política contém apenas o proprietário. O código da publicação é c0105ca577ce. Os três esquemas accounts, records e audit foram encontrados no banco remoto. GET anônimo na PWA e na sessão retornou 401. O acesso de serviço recuperou a interface, a versão e o atualizador com 200, mas não obteve sessão de usuário, que retornou 401. O navegador integrado não iniciou nesta sessão. O login de titular e a escrita e emissão autenticadas em produção não foram validados.
+
+**Validação local com dados sintéticos**. Passaram as verificações TypeScript, a compilação Vite, a exportação Expo web e 106 testes em 10 arquivos. Os quatro testes de regressão do fluxo anterior de documentos passaram no Chrome. O Worker empacotado foi executado com armazenamento e autenticação de teste no Chrome a 1360 px e WebKit a 390 e 820 px. Foram conferidos rascunho, retomada, emissão de antimicrobiano, duas vias, duplicação, texto livre, meia folha, logomarca e cache. A inspeção do arquivo de antimicrobianos confirmou a distinção das vias e a ausência da marca de rascunho no PDF aprovado. Os testes de servidor exercitaram os cinco modelos, negação de acesso, separação de contas, conflito, restauração, cancelamento e reimpressão. Não houve impressão física ou teste em hardware Apple.
+
+**Bloqueios de uso real**. Não há perfil aprovado, homologação de impressos, autorização de marca, contrato avaliado para dados de saúde, plano de recuperação externa validado ou auditoria de segurança concluída. O uso clínico permanece suspenso. Consulte [guia e pendências](PORTAL.md). As imagens abaixo são de testes locais com dados fictícios.
+
+[Computador](screenshots/portal-1360.png) · [iPad simulado](screenshots/portal-820.png) · [iPhone simulado](screenshots/portal-390.png)
+
+## Registro de etapas anteriores
+
 Atualização de 14/12/2026 — [Documentos da PWA](DOCUMENTOS.md). A geração local de quatro tipos de rascunho PDF está implementada no cliente web Expo. A validação de habilitação, a assinatura, a integração ao SNCR e a emissão para uso real estão pendentes.
 
 Data de inventário: 09/12/2026. Protótipo para dados fictícios. Os relatórios abaixo documentam a validação de cada etapa.

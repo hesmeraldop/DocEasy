@@ -1,5 +1,7 @@
 # Documentos médicos na PWA
 
+**Guia anterior da demonstração local.** Para o portal publicado e os cinco modelos atuais consulte [Portal de documentos](PORTAL.md). A demonstração é acessível pelo menu Ajustes.
+
 Acesse [DocEasy](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/) pelo computador, iPhone ou iPad. Use apenas exemplos fictícios. Se a PWA anterior estiver instalada, feche todas as abas e o aplicativo após a atualização e reabra conectado. Não limpe os dados do site, pois isso apaga o cofre.
 
 1. Entre pela demonstração temporária ou use o cofre com senha. Escolha **Documentos**. A criação de documentos não cria consultas e não altera a consulta atual.

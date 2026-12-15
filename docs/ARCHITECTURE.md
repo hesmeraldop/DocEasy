@@ -1,5 +1,15 @@
 # Arquitetura atual
 
+## Portal publicado em 15/12/2026
+
+A exportação Expo com DOCEASY_PORTAL ativo abre Portal.web.tsx. O fluxo anterior de WebGate continua isolado. Documents.web.tsx usa o mesmo layout de PDF e SVG do servidor. A única escolha de médico no portal vem da sessão. A versão local não tem emissão. Consulte [operação e segurança](PORTAL.md).
+
+O Worker de apps/portal serve os recursos da PWA no próprio domínio. A hospedagem autentica a conta e o servidor rejeita chamadas sem identidade. A API autoriza operações por titular, função e revisão da conta. As alterações exigem JSON, cabeçalho específico e origem local. A interface não guarda tokens. O cache do aplicativo inclui apenas recursos do pacote. Não há envio de consultas do cofre para o portal.
+
+O servidor recebe rascunhos validados por Zod. D1 guarda accounts, records e audit. A primeira chave de acesso ao histórico é um resumo do identificador da conta no site. Cada gravação condicional cria uma revisão e registra o evento em lote. Criptografia autenticada protege os conteúdos. A confirmação requer perfil conferido, liberação institucional e revisão coincidente. O servidor valida e renderiza novamente a partir da revisão persistida e do cadastro autorizado, sem confiar em um PDF ou médico recebido do cliente. O objeto cifrado em R2 é recuperado pelo titular por uma rota sem cache. A duplicação ganha outro identificador. O cancelamento preserva o objeto.
+
+O restante deste documento descreve os módulos locais e nativos. A API Fastify do computador não participa da publicação privada.
+
 ## Componentes e execução
 
 | Local | Implementação | Responsabilidade |

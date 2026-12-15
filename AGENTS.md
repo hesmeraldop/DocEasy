@@ -1,5 +1,7 @@
 # Guia de desenvolvimento do DocEasy
 
+- Leia docs/PORTAL.md antes de alterar a publicação. Não simule identidade na hospedagem, não ative o uso clínico nem aprove cadastros. Preserve a política de acesso, os segredos e os identificadores das migrações. Instale também as dependências de apps/portal. Rode o teste do Worker empacotado em loopback com dados fictícios.
+
 - Leia README.md, docs/ARCHITECTURE.md e docs/PROJECT_STATUS.md. Use docs/ROADMAP.md para distinguir planos de recursos existentes.
 - Preserve os fluxos de cadastro, anamnese, transcrição, revisão, finalização, retificação, controle de versões e conciliação. Ao corrigir um cliente, verifique os contratos compartilhados e os demais pontos de entrada. Não reformate superfícies fora do escopo.
 - Escreva TypeScript estrito e mantenha a validação junto aos schemas Zod. Use os adaptadores de plataforma já existentes e mantenha textos de interface em português. Use migrações SQL novas e numeradas para evoluir o SQLite. Valide a abertura de bancos de versões anteriores com fixtures.
