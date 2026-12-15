@@ -28,6 +28,7 @@ export function ProfileSelect({profiles,category,index,select,save}:Props){
   }
   return <div className="group">
     <label>{title}<select value={index} onChange={e=>select(Number(e.target.value))}>
+      {!doctor&&<option value={-1}>Sem estabelecimento</option>}
       {entries.map((v,i)=><option key={i} value={i}>{v.name} · {'crm' in v?'CRM/'+v.uf+' '+v.crm:v.registration}</option>)}
     </select></label>
     {!adding?<button disabled={entries.length>=100} onClick={()=>setAdding(true)}>+ Cadastrar {title.toLowerCase()}</button>:

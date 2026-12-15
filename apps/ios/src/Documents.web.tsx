@@ -14,6 +14,7 @@ function Paper({sheet}:{sheet:Sheet}){
         fontStyle={it.face==='italic'?'italic':'normal'} fontSize={it.size} fill={it.stamp?'#993b29':'black'}
         transform={it.stamp?'rotate(-33 '+it.x+' '+it.y+')':undefined} opacity={it.stamp?.15:1}
         lengthAdjust="spacingAndGlyphs" textLength={it.width}>{it.text}</text>:
+      it.type==='line'?<line key={i} x1={it.x} x2={it.x+it.width} y1={it.y} y2={it.y} stroke="black" strokeWidth=".65"/>:
       it.type==='logo'?<image key={i} href={logoPath} x={it.x} y={it.y} width={it.width} height={it.height}/>:
       <rect key={i} x={it.x} y={it.y} width={it.width} height={it.height} stroke="black" strokeWidth=".65" fill="none"/>)}
   </svg>;
@@ -30,7 +31,7 @@ export function Documents({data,mutate,onClose,session,status}:DocumentsProps){
   const {c,large}=useUI();
   const profiles=data.profiles??sampleProfiles;
   const [draft,setDraft]=useState<Draft>(()=>session.current?.draft??newDraft());
-  const [doctor,setDoctor]=useState(session.current?.doctor??0),[facility,setFacility]=useState(session.current?.facility??0);
+  const [doctor,setDoctor]=useState(session.current?.doctor??0),[facility,setFacility]=useState(session.current?.facility??-1);
   const [id,setId]=useState(session.current?.id??'');
   const [layout,setLayout]=useState<Awaited<ReturnType<typeof createLayout>>>();
   const [error,setError]=useState(''),[busy,setBusy]=useState(false);

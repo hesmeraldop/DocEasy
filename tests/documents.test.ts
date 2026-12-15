@@ -28,6 +28,29 @@ describe('Documentos de demonstração',()=>{
       for(const v of sheet){expect(v.x).toBeGreaterThan(0);expect(v.x+v.width).toBeLessThan(W);expect(v.y).toBeLessThan(H);}
     }
   },20000);
+  it.each(types)('permite %s sem estabelecimento',async kind=>{
+    const data={...example,kind,facility:undefined};
+    expect(issue(data)).toBe('');
+    const sheets=draw(data);
+    for(const sheet of sheets){
+      expect(sheet.some(item=>item.type==='logo')).toBe(false);
+      expect(JSON.stringify(sheet)).not.toContain(example.facility.name);
+      expect(JSON.stringify(sheet)).not.toContain(example.facility.address);
+    }
+    const pdf=await PDFDocument.load(await exportPDF(sheets,new Uint8Array()));
+    expect(pdf.getPageCount()).toBe(sheets.length);
+  });
+  it.each([types[0],types[1]])('alinha a quantidade à margem e preenche o intervalo em %s',kind=>{
+    const name='Medicamento com um nome comprido '.repeat(4).trim();
+    const amount='Quantidade extensa para testar quebra de linha '.repeat(2).trim();
+    for(const sheet of draw({...example,kind,drugs:[{name,amount,instructions:'Posologia de teste'}]})){
+      const line=sheet.find(item=>item.type==='line')!;
+      const quantity=sheet.find(item=>item.type==='text'&&item.text.startsWith('Quantidade extensa'))!;
+      expect(line.width).toBeGreaterThanOrEqual(17.99);
+      expect(line.x+line.width).toBeCloseTo(quantity.x-6);
+      expect(quantity.x+quantity.width).toBeCloseTo(kind===types[1]?W-30:544);
+    }
+  });
   it('respeita os campos reduzidos e o espaço de carimbo nas duas vias',()=>{
     for(const page of draw({...example,kind:types[1]})){
       const text=page.flatMap(i=>i.type==='text'?[i.text]:[]);
