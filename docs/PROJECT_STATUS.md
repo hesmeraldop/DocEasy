@@ -1,5 +1,13 @@
 # Estado do projeto
 
+## 16/12/2026 · Portal 0.6.0 · Sites v6
+
+O pacote dcc26720f0b2 foi publicado com acesso restrito ao proprietário. O site entregou a versão, a interface com Emitir documento e o atualizador esperado. A navegação e a sessão anônimas retornaram 401. O acesso de serviço não concedeu identidade de usuário. O login e a emissão reais continuam sem validação online.
+
+O fluxo de impressão usa credencial externa conferida ou perfil previamente aprovado. A consulta pública do CFM pediu CAPTCHA. Não houve confirmação de titularidade, situação ativa ou habilitação da conta do piloto. O registro sugerido permanece somente na configuração privada, sem efeito sobre permissões. Não há assinatura digital. A conferência do modelo de controle especial físico tomou como referência a versão 2 da Anvisa. Ver [guia](PORTAL.md).
+
+Passaram 110 testes em dez arquivos, quatro testes do fluxo local anterior, checagens TypeScript, compilação Vite e exportação Expo web. Com identidade fictícia no Worker local, a emissão sem segundo revisor funcionou em Chrome a 1360 px e WebKit a 390 e 820 px. Seis PDFs foram gerados e as oito páginas foram inspecionadas por extração de texto. A primeira via de controle especial também foi conferida visualmente. O teste de atualização 0.5.0 para 0.6.0 em Chrome preservou um rascunho e um marcador de teste no IndexedDB. Faltam aparelhos físicos, impressora, validação do titular e verificação do ambiente para dados reais.
+
 ## 15/12/2026 · Portal 0.5.0 · Sites v5
 
 Publicação privada concluída. A política contém apenas o proprietário. O código da publicação é c0105ca577ce. Os três esquemas accounts, records e audit foram encontrados no banco remoto. GET anônimo na PWA e na sessão retornou 401. O acesso de serviço recuperou a interface, a versão e o atualizador com 200, mas não obteve sessão de usuário, que retornou 401. O navegador integrado não iniciou nesta sessão. O login de titular e a escrita e emissão autenticadas em produção não foram validados.
