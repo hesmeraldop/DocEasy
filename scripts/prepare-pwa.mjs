@@ -22,15 +22,21 @@ for(const size of [180,192,512])await writeFile(resolve(root,'icons',size+'.png'
 const manifest={id:base,name:'DocEasy',short_name:'DocEasy',description:'Documentos médicos e consultas de teste.',lang:'pt-BR',start_url:base,scope:base,display:'standalone',orientation:'any',theme_color:'#326957',background_color:'#f5f7f7',icons:[{src:base+'icons/192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:base+'icons/512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
 await writeFile(resolve(root,'manifest.webmanifest'),JSON.stringify(manifest,null,2));
 const bootstrap=`(()=>{
- if(${process.env.DOCEASY_PORTAL==='1'})window.docEasyRelease=${JSON.stringify({version:'0.5.0',date:new Date().toISOString().slice(0,10),commit:process.env.DOCEASY_COMMIT||'local'})};
+ if(${process.env.DOCEASY_PORTAL==='1'})window.docEasyRelease=${JSON.stringify({version:'0.6.0',date:new Date().toISOString().slice(0,10),commit:process.env.DOCEASY_COMMIT||'local'})};
  const status=window.__doceasyPwa={offlineReady:false,updateReady:false,error:false};
  const emit=()=>window.dispatchEvent(new Event('doceasy-pwa'));
  if(!('serviceWorker' in navigator)||!window.isSecureContext){status.error=true;emit();return;}
  window.addEventListener('load',async()=>{
   try{
    const registration=await navigator.serviceWorker.register('/mobile/sw.js',{scope:'/mobile/',updateViaCache:'none'});
-   window.addEventListener('focus',()=>registration.update().catch(()=>{}));
-   const check=()=>{status.updateReady=!!registration.waiting;emit();};
+   const update=()=>{if(navigator.onLine&&!document.hidden)registration.update().catch(()=>{});};
+   window.addEventListener('focus',update);
+   window.addEventListener('online',update);
+   document.addEventListener('visibilitychange',update);
+   setInterval(update,30*60*1000);
+   const previous=navigator.serviceWorker.controller;
+   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(previous){status.updateReady=true;emit();}});
+   const check=()=>{if(registration.waiting)status.updateReady=true;emit();};
    registration.addEventListener('updatefound',()=>registration.installing?.addEventListener('statechange',check));check();
    await navigator.serviceWorker.ready;status.offlineReady=true;emit();
   }catch{status.error=true;emit();}
@@ -63,7 +69,18 @@ const ASSETS=${JSON.stringify(urls)};
 const ALLOWED=new Set(ASSETS);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- try{await cache.addAll(ASSETS);}catch(error){await caches.delete(CACHE);throw error;}
+ try{
+   await Promise.all(ASSETS.map(async path=>{
+     const response=await fetch(path,{cache:'reload'});
+     const type=response.headers.get('content-type')||'';
+     if(!response.ok||(path.endsWith('.js')&&!type.includes('javascript'))||
+        (path.endsWith('.png')&&!type.includes('image/png'))||
+        (path.endsWith('.webmanifest')&&!type.includes('manifest')&&!type.includes('json')))throw Error('Atualização incompleta');
+     await cache.put(path,response);
+   }));
+   // Switch future navigations only. Never reload an open form or clear the vault.
+   await self.skipWaiting();
+ }catch(error){await caches.delete(CACHE);throw error;}
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('doceasy-shell-')&&key!==CACHE)await caches.delete(key);

@@ -33,6 +33,14 @@ export function fixture(){
   }
   async function login(actor='medico'):Promise<Session>{return (await call(actor)).json() as Promise<Session>;}
   const profile={doctor:{name:'Médico Fictício',crm:'99999999',uf:'CE',rqe:'',specialty:'',contact:'00000000000',address:'Rua Fictícia, 1, Cidade de Teste - CE',authorized:true},defaultFacility:-1,facilities:[]};
+  async function credential(){
+    const {me}=await login();
+    const {name,crm,uf,rqe,specialty}=profile.doctor;
+    const credential={account:me.uid,email:me.email,name,crm,uf,rqe,specialty,active:true,
+      checkedAt:new Date(Date.now()-60000).toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString()};
+    env.MEDICAL_CREDENTIALS=JSON.stringify([credential]);
+    return credential;
+  }
   async function enroll(){
     await call('medico',{action:'profile',revision:0,profile});
     const {me}=await login();
@@ -44,5 +52,5 @@ export function fixture(){
     identifier:'ZZ000000',passport:true,address:'Avenida de Teste, 123',age:'30 anos',sex:'Feminino',days:'2',report:'Simulação de relatório.',
     drugs:[{name:'Produto fictício',strength:'Exemplo',form:'Forma de teste',amount:'01 (uma) unidade',instructions:'Exemplo sem uso clínico.',route:'Teste',duration:'Teste'}]},
     facility:-1,patientId:crypto.randomUUID()};
-  return {db,files,env,call,login,profile,enroll,entry};
+  return {db,files,env,call,login,profile,credential,enroll,entry};
 }

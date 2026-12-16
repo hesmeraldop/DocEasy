@@ -29,7 +29,7 @@ function Icon({index}:{index:number}){
   </svg>;
 }
 
-export function Documents({data,mutate,onClose,session,status,cloud}:DocumentsProps & {cloud?:CloudEditor}){
+export function Documents({data,mutate,onClose,session,status,cloud,onIssued}:DocumentsProps & {cloud?:CloudEditor;onIssued?:()=>void}){
   const me=cloud?.session.me;
   const profile=me?.profile;
   const patients=cloud?.patients??data.patients;
@@ -71,11 +71,11 @@ export function Documents({data,mutate,onClose,session,status,cloud}:DocumentsPr
     return ()=>{clearTimeout(timer);window.removeEventListener('beforeunload',protect);};
   },[version,cloud,dirty,retry,conflict]);
   async function finish(){
-    if(!cloud||!reviewed||dirty||busy||saving.current)return;
+    if(!cloud||!reviewed||dirty||busy||saving.current||reason||blocked)return;
     setBusy(true);
     try{
       await request({action:'final',confirmed:true,id:cloud.id,account:cloud.session.me.revision,revision:revision.current});
-      onClose();
+      onIssued?.();onClose();
     }catch(e){setError((e as Error).message);setBusy(false);}
   }
   const special=draft.kind===types[1],anti=draft.kind===types[4],prescription=special||anti||draft.kind===types[0];
@@ -101,9 +101,12 @@ export function Documents({data,mutate,onClose,session,status,cloud}:DocumentsPr
       if(print){window.print();return;}
       let logoBytes=new Uint8Array();
       if(pages.some(sheet=>sheet.some(i=>i.type==='logo'))){
-        const response=await fetch(logo!);
-        if(!response.ok)throw new Error();
-        logoBytes=new Uint8Array(await response.arrayBuffer());
+        if(cloud&&logo)logoBytes=Uint8Array.from(atob(logo.split(',')[1]),ch=>ch.charCodeAt(0));
+        else{
+          const response=await fetch(logoPath);
+          if(!response.ok)throw new Error();
+          logoBytes=new Uint8Array(await response.arrayBuffer());
+        }
       }
       const bytes=await exportPDF(pages,logoBytes);
       const link=document.createElement('a');
@@ -114,6 +117,8 @@ export function Documents({data,mutate,onClose,session,status,cloud}:DocumentsPr
     }catch{setError('Não foi possível preparar o arquivo. Confira o carregamento da logomarca e tente novamente.');}
     finally{setBusy(false);}
   }
+  const verified=me?.state==='verified'&&me.approvedUntil>Date.now();
+  const reason=!cloud?'':!cloud.session.clinical?'Emissão suspensa pelo administrador.':!verified?'Valide sua habilitação em Meu perfil para emitir.':review(input);
   const blocked=busy||!!missing||!!problem||!pages.length;
   const style={'--bg':c.bg,'--paper':c.surface,'--line':c.border,'--ink':c.text,'--muted':c.muted,'--accent':c.accent,'--tint':c.sage,
     colorScheme:c.bg==='#15201c'?'dark':'light',fontSize:large?'1.15rem':'1rem'} as CSSProperties;
@@ -123,7 +128,7 @@ export function Documents({data,mutate,onClose,session,status,cloud}:DocumentsPr
       <button className="jump" onClick={()=>preview.current?.scrollIntoView()}>Ver prévia</button>
       <button disabled={busy||dirty&&!conflict} onClick={()=>{if(!dirty||confirm('Há alterações sem salvar. Sair e descartar as alterações locais?'))onClose();}}>Voltar</button></div></header>
     <main>{cloud&&busy&&<div role="status" className="notice">Preparando o documento. Aguarde…</div>}
-      <div className="intro row"><div><h1>Documentos médicos</h1><p>{cloud?(cloud.session.clinical?'Revise o documento antes de confirmar.':'Validação pendente. Use apenas dados fictícios.'):'Somente dados fictícios. Os rascunhos ficam nesta sessão e não têm validade clínica.'}</p>
+      <div className="intro row"><div><h1>Documentos médicos</h1><p>{cloud?(verified?'Revise todas as vias antes de emitir.':'Perfil pendente. Use apenas dados fictícios.'):'Somente dados fictícios. Os rascunhos ficam nesta sessão e não têm validade clínica.'}</p>
         {cloud&&<small role="status">{dirty?'Alterações pendentes':sync||'Salvo na nuvem'}</small>}
         {conflict&&<div className="notice err" role="alert">{conflict} <button onClick={()=>setConflict('')}>Tentar novamente</button></div>}</div>
         {!cloud&&<button onClick={()=>switchPatient('')}>Novo documento</button>}</div>
@@ -192,10 +197,13 @@ export function Documents({data,mutate,onClose,session,status,cloud}:DocumentsPr
           {pages.length>0&&<div className="canvas">{pages.map((sheet,i)=><Paper logo={logo} key={i} sheet={sheet}/>)}</div>}
           {(error||problem||missing)&&<div className={'notice'+(error||problem?' err':'')} role="status">{error||problem||missing}</div>}
           <div className="actions"><button disabled={blocked} onClick={()=>void output(true)}>{cloud?'Imprimir rascunho':'Imprimir'}</button>
-            <button className="primary" disabled={blocked} onClick={()=>void output(false)}>{busy?'Preparando…':cloud?'PDF de rascunho':'Baixar PDF'}</button></div>
-          {cloud&&<>{!cloud.session.clinical||me?.state!=='verified'||me.approvedUntil<=Date.now()?<div className="notice">Emissão bloqueada até a liberação do ambiente e a verificação do perfil médico.</div>:review(input)?<div className="notice">{review(input)}</div>:<>
-          <label className="check"><input type="checkbox" disabled={blocked||dirty} checked={reviewed} onChange={e=>confirmReview(e.target.checked)}/>Conferi a identidade do paciente, revisei todas as vias e confirmo a emissão em meu nome. Assinarei cada via à mão.</label>
-          <button className="primary" disabled={blocked||!reviewed||dirty} onClick={()=>void finish()}>Finalizar para assinatura manuscrita</button></>}</>}
+            <button className={cloud?undefined:"primary"} disabled={blocked} onClick={()=>void output(false)}>{busy?'Preparando…':cloud?'PDF de rascunho':'Baixar PDF'}</button></div>
+          {cloud&&<>
+            {!!reason&&reason!==missing&&<div className="notice">{reason}</div>}
+            {!reason&&<label className="check"><input type="checkbox" disabled={blocked||dirty} checked={reviewed} onChange={e=>confirmReview(e.target.checked)}/>Conferi a identidade do paciente e revisei todas as vias em meu nome.</label>}
+            <button className="primary" disabled={blocked||!!reason||!reviewed||dirty} onClick={()=>void finish()}>Emitir documento</button>
+            <small>Após emitir, imprima, assine e carimbe cada via.{special?' A farmácia pode carimbar a identificação do comprador.':''}</small>
+          </>}
           <small>O arquivo baixado fica fora do cofre. Para imprimir, use A4 em escala de 100% e desative cabeçalhos e rodapés.</small>
         </aside>
       </div>

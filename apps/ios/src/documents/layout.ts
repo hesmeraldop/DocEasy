@@ -132,9 +132,9 @@ export async function createLayout(){
     if(d.kind===types[1]){
       for(const via of ['1ª via – Retenção pela Farmácia','2ª via – Paciente']){
         begin();logo(30,15,77);
-        center('RECEITA DE CONTROLE ESPECIAL',34,15.5,'bold',323,412);
+        center('RECEITA DE CONTROLE ESPECIAL',34,15.5,'bold',page.length?323:W/2,412);
         if(f)center(f.name,51,11,'bold',323,408);
-        center(via+(printId?'':' • RASCUNHO'),64,9,'bold',323);
+        center(via+(printId?'':' • RASCUNHO'),64,9,'bold',page.some(i=>i.type==='logo')?323:W/2);
         function section(s:string,y:number){box(y,17);center(s,y+12,10.5,'bold');}
         function field(s:string,y:number,x=30,max=535){text(s,x,y,9.8,'regular',max);}
         section('IDENTIFICAÇÃO DO EMITENTE',76);
@@ -142,7 +142,7 @@ export async function createLayout(){
         field('CRM/UF: '+p.crm+'/'+p.uf+(p.rqe?' • RQE '+p.rqe:''),133);
         if(d.portal){
           field('Endereço profissional: '+p.address,153);
-          field('Telefone: '+p.contact+(f?' • '+location+(f.cnes?' • CNES '+f.cnes:f.cnpj?' • CNPJ '+f.cnpj:''):''),174);
+          field('Telefone: '+p.contact,174);
         }else if(f){
           field('Endereço completo: '+f.address+' • CEP '+f.zip,155);
           field('Cidade: '+f.city,177,30,340);field('UF: '+f.uf,177,380);
@@ -162,9 +162,11 @@ export async function createLayout(){
         text('DATA: '+shortDate(d.date),37,574,10,'bold');
         text('IDENTIFICAÇÃO E ASSINATURA DO PRESCRITOR:',37,595,10,'bold');
         section('IDENTIFICAÇÃO DO COMPRADOR',682);
-        field('NOME COMPLETO:',715);field(d.portal?'CPF ou passaporte (estrangeiro):':'CPF:',734);
-        field('ENDEREÇO COMPLETO:',753);field('CIDADE:',772);field('UF:',772,230);field('TELEFONE:',791);
-        text('1ª via – Retenção pela Farmácia / 2ª via – Paciente',565,809,9,'bold',535,'right');
+        // O modelo V2 permite à farmácia apor os dados do comprador por carimbo.
+        if(!d.portal){
+          field('NOME COMPLETO:',715);field('CPF:',734);
+          field('ENDEREÇO COMPLETO:',753);field('CIDADE:',772);field('UF:',772,230);field('TELEFONE:',791);
+        }
       }
     }else{
       const certificate=d.kind===types[2],report=d.kind===types[3];
@@ -191,7 +193,7 @@ export async function createLayout(){
         text(date,544,y,11,'regular',493,'right');
         center('_______________________________________________',y+60);
         center(p.name,y+77,11,'bold');center(crm,y+93);
-        center(p.address+' • '+p.contact,y+110,9);if(p.specialty)center(p.specialty,y+122,9);
+        center(p.address+' • '+p.contact,y+110,9);
       }
       for(const copy of (anti?['1ª via – Paciente','2ª via – Retenção pela Farmácia']:[''])){
       via=copy;
@@ -203,8 +205,7 @@ export async function createLayout(){
         const days=/^[1-9]\d{0,2}$/.test(d.days)?d.days:'';
         text(days?days+' ('+inWords(Number(days))+') dia(s),':'_______ (____________________) dia(s),',51,251);
         text('a contar de '+shortDate(d.start)+'.',51,269);
-        text('CID (OPCIONAL):',51,301,11,'bold');text(d.consent&&d.cid?d.cid:'________________________',155,301);
-        text('Preenchimento mediante autorização do paciente ou de seu representante legal, ressalvadas as hipóteses legais.',51,319,9,'italic',493);
+        if(d.consent&&d.cid){text('CID:',51,301,11,'bold');text(d.cid,83,301);}
       }else if(report){
         let y=216;
         for(const line of wrap(d.report,490,11,'regular')){
@@ -230,8 +231,9 @@ export async function createLayout(){
     }
     pages.forEach((sheet,i)=>{
       page=sheet;
-      if(!printId)text('RASCUNHO',half?163:105,half?307:545,half?46:64,'bold',435,'left',true);
-      const footer=printId?'Via para assinatura manuscrita • Sem assinatura eletrônica • '+printId:warning+' • DocEasy';
+      if(printId)return;
+      text('RASCUNHO',half?163:105,half?307:545,half?46:64,'bold',435,'left',true);
+      const footer=warning+' • DocEasy';
       center(footer+' • '+(i+1)+'/'+pages.length,part-(half?6:16),half?8:9,'bold');
     });
     return pages;
@@ -240,7 +242,7 @@ export async function createLayout(){
 
 export async function exportPDF(sheets:Sheet[],logo:Uint8Array){
   const pdf=await PDFDocument.create();
-  pdf.setTitle('DocEasy • '+(sheets.some(sheet=>sheet.some(i=>i.type==='text'&&i.stamp))?warning:'Impressão para assinatura manuscrita'));
+  if(sheets.some(sheet=>sheet.some(i=>i.type==='text'&&i.stamp)))pdf.setTitle('DocEasy • '+warning);
   const fonts={regular:pdf.embedStandardFont(faces.regular),bold:pdf.embedStandardFont(faces.bold),italic:pdf.embedStandardFont(faces.italic)};
   const image=sheets.some(s=>s.some(i=>i.type==='logo'))?await pdf.embedPng(logo):null;
   for(const sheet of sheets){

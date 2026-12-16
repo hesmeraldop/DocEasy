@@ -6,7 +6,7 @@ DocEasy é um protótipo de prontuário para desenvolver e testar, com dados fic
 
 [Abrir o portal privado](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/) · [Guia de configuração, emissão e limites](docs/PORTAL.md) · [Histórico de alterações](CHANGELOG.md).
 
-A PWA 0.5.0 inclui os três receituários, atestado e relatório. O piloto está restrito e usa dados fictícios. Emissão clínica suspensa até validação institucional e conferência da habilitação individual. O PDF final é destinado à impressão e assinatura manuscrita. A demonstração e o cofre anteriores permanecem em **Ajustes**.
+A PWA 0.6.0 inclui os três receituários, atestado e relatório. O piloto está restrito e usa dados fictícios. A impressão definitiva exige perfil verificado. O ambiente ainda requer validação para tratamento de dados reais. O PDF final é destinado à impressão e assinatura manuscrita. A demonstração e o cofre anteriores permanecem em **Ajustes**.
 
 ## Funcionalidades
 

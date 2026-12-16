@@ -11,9 +11,9 @@ export interface Statement{
 export interface Env{
   DB:{prepare(sql:string):Statement;batch(statements:Statement[]):Promise<{meta:{changes:number}}[]>};
   BUCKET:{get(key:string):Promise<{text():Promise<string>}|null>;put(key:string,value:string):Promise<unknown>};
-  ADMIN_EMAIL:string; DOCUMENT_KEY:string;
+  ADMIN_EMAIL:string; DOCUMENT_KEY:string; MEDICAL_CREDENTIALS?:string; INITIAL_REGISTRATION?:string;
 }
-type Stored=Omit<Account,'profile'> & {profile:string|null};
+type Stored=Omit<Account,'profile'> & {profile:string|null;license:string|null};
 type Row={id:string;state:string;revision:number;payload:string;pdf:string|null;created:string};
 const enc=new TextEncoder();
 const decode=(value:string)=>Uint8Array.from(atob(value),c=>c.charCodeAt(0));
@@ -24,6 +24,26 @@ function encode(bytes:Uint8Array){
 }
 async function hash(value:string){
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value))),b=>b.toString(16).padStart(2,'0')).join('');
+}
+// Independent of the profile form. Only credentials checked outside the app
+// may be provisioned in this server-only secret. Never trust a browser claim.
+const credentials=z.array(z.strictObject({
+  account:z.string().regex(/^[a-f0-9]{64}$/),email:z.email(),name:z.string().min(3),
+  crm:z.string().regex(/^[1-9]\d{0,7}$/),uf:z.string().regex(/^[A-Z]{2}$/),
+  rqe:z.string(),specialty:z.string(),checkedAt:z.iso.datetime(),expiresAt:z.iso.datetime(),
+  active:z.boolean()
+}));
+const normalize=(s:string)=>s.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleUpperCase('pt-BR');
+function accreditation(env:Env,me:Account,profile:Account['profile']){
+  if(!env.MEDICAL_CREDENTIALS)return undefined;
+  const entries=credentials.parse(JSON.parse(env.MEDICAL_CREDENTIALS)).filter(a=>a.account===me.uid);
+  if(!entries.length)return undefined;
+  const [a]=entries,p=profile?.doctor,now=Date.now();
+  const start=Date.parse(a.checkedAt),end=Date.parse(a.expiresAt);
+  if(entries.length!==1||!p||!a.active||a.email.toLowerCase()!==me.email||
+     start>now||end<=now||end-start>90*86400000||a.crm!==p.crm||a.uf!==p.uf||
+     normalize(a.name)!==normalize(p.name)||a.rqe!==p.rqe||normalize(a.specialty)!==normalize(p.specialty))return 0;
+  return end;
 }
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers});
@@ -91,7 +111,21 @@ async function handle(req:Request,env:Env){
   const me=await unpack(existing);
   if(me.email!==email)fail();
   const admin=email===env.ADMIN_EMAIL?.toLowerCase();
-  const releaseSQL="COALESCE((SELECT event FROM audit WHERE event IN ('liberação','suspensão') ORDER BY seq DESC LIMIT 1),'')='liberação'";
+  const credential=accreditation(env,me,me.profile);
+  // A removed external credential cannot leave a verified account behind.
+  const source=await sql("SELECT event FROM audit WHERE subject=? AND event IN ('credencial conferida','identidade, habilitação e vínculos conferidos') ORDER BY seq DESC LIMIT 1",uid).first<{event:string}>();
+  if((source?.event==='credencial conferida'&&!credential)||credential===0){
+    me.state='pending';me.approvedUntil=0;
+  }else if(credential&&me.profile){
+    const license=await hash('crm:'+me.profile.doctor.uf+me.profile.doctor.crm);
+    if(existing.license&&existing.license!==license)fail(409,'Já existe outro registro profissional vinculado.');
+    if(me.state!=='verified'||me.approvedUntil!==credential||source?.event!=='credencial conferida'){
+      const [r]=await env.DB.batch([sql("UPDATE accounts SET state='verified',license=?,approvedUntil=?,revision=revision+1 WHERE uid=? AND revision=? AND state!='revoked'",license,credential,uid,me.revision),log('credencial conferida',uid,'',true)]);
+      if(!r.meta.changes)stale();
+      me.revision++;me.state='verified';me.approvedUntil=credential;
+    }
+  }
+  const releaseSQL="COALESCE((SELECT event FROM audit WHERE event IN ('liberação','suspensão') ORDER BY seq DESC LIMIT 1),'')!='suspensão'";
   const clinical=!!(await sql('SELECT 1 WHERE '+releaseSQL).first());
   const last='SELECT * FROM records WHERE uid=? AND id=? ORDER BY revision DESC LIMIT 1';
   const payload=(row:Row)=>open<Entry>(uid+':'+row.id+':'+row.revision,row.payload);
@@ -101,7 +135,10 @@ async function handle(req:Request,env:Env){
       const items=(await sql('SELECT r.* FROM records r WHERE uid=? AND revision=(SELECT MAX(revision) FROM records WHERE uid=r.uid AND id=r.id) ORDER BY created DESC LIMIT 300',uid).all<Row>()).results;
       const audit=(await sql('SELECT actor,subject,event,item,at FROM audit WHERE subject=? OR (?=1 AND item=?) ORDER BY seq DESC LIMIT 80',uid,Number(admin),'').all()).results;
       await log('consulta do histórico').run();
-      return reply({me,admin,clinical,users:await Promise.all(accounts.map(unpack)),audit,
+      // Optional onboarding hint only. It is never a credential or an authorization.
+      const initial=admin&&!me.profile&&env.INITIAL_REGISTRATION?
+        z.strictObject({name:z.string().max(100),crm:z.string().regex(/^[1-9]\d{0,7}$/),uf:z.string().regex(/^[A-Z]{2}$/)}).parse(JSON.parse(env.INITIAL_REGISTRATION)):undefined;
+      return reply({me,initial,admin,clinical,users:await Promise.all(accounts.map(unpack)),audit,
         records:await Promise.all(items.map(async row=>({id:row.id,state:row.state,created:row.created,revision:row.revision,...await payload(row)})))});
     }
     if(url.pathname==='/api/check')return reply({revision:me.revision,clinical,uid});
@@ -135,8 +172,14 @@ async function handle(req:Request,env:Env){
       const view=new DataView(png.buffer);
       if(png.length<33||view.getUint32(0)!==0x89504e47||view.getUint32(16)!==420||view.getUint32(20)!==302)fail(422,'Logomarca inválida.');
     }
-    return atomic(sql("UPDATE accounts SET profile=?,revision=revision+1,state='pending',approvedUntil=0 WHERE uid=? AND revision=? AND state!='revoked'",
-      await seal(uid+':profile',c.profile),uid,c.revision),'perfil enviado para análise');
+    const a=me.profile?.doctor,b=c.profile.doctor;
+    if(existing.license&&existing.license!==await hash('crm:'+b.uf+b.crm))
+      fail(409,'Esta conta já está vinculada a outro CRM/UF.');
+    const same=a&&normalize(a.name)===normalize(b.name)&&a.crm===b.crm&&a.uf===b.uf&&
+      a.rqe===b.rqe&&normalize(a.specialty)===normalize(b.specialty);
+    const keep=same&&me.state==='verified'&&me.approvedUntil>Date.now();
+    return atomic(sql("UPDATE accounts SET profile=?,revision=revision+1,state=?,approvedUntil=? WHERE uid=? AND revision=? AND state!='revoked'",
+      await seal(uid+':profile',c.profile),keep?'verified':'pending',keep?me.approvedUntil:0,uid,c.revision),'perfil atualizado');
   }
   if('uid' in c){
     if(c.uid===uid||(!admin&&!(me.reviewer&&c.action==='approve')))fail();
@@ -144,6 +187,7 @@ async function handle(req:Request,env:Env){
     if(!other||other.revision!==c.revision)stale();
     const person=await unpack(other!);
     if(c.action==='approve'){
+      if(accreditation(env,person,person.profile)!==undefined)fail(409,'Verificação gerenciada pela credencial externa.');
       if(!person.profile||person.state==='revoked')fail();
       const p=person.profile.doctor;
       const license=await hash('crm:'+p.uf+p.crm);
@@ -172,7 +216,8 @@ async function handle(req:Request,env:Env){
   }
   if(c.action==='cancel'){state='cancelled';event='cancelamento';pdf=row!.pdf;}
   if(c.action==='final'){
-    if(!clinical||me.state!=='verified'||me.approvedUntil<=Date.now()||!me.profile)fail();
+    if(!clinical)fail(403,'A emissão está suspensa pelo administrador.');
+    if(me.state!=='verified'||me.approvedUntil<=Date.now()||!me.profile)fail(403,'Confira a habilitação em Meu perfil.');
     const facility=me.profile.facilities[entry.facility];
     if(entry.facility!==-1&&!facility)fail();
     const d={...entry.draft,doctor:me.profile.doctor,facility,portal:true};

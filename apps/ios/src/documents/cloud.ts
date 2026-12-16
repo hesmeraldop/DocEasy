@@ -30,7 +30,7 @@ export const documentSchema=z.strictObject({draft:draftSchema,facility:z.number(
 export type Entry=z.infer<typeof documentSchema>;
 export type RecordItem=Entry & {id:string;revision:number;state:'draft'|'final'|'cancelled';created:string};
 export type Account={uid:string;email:string;state:'pending'|'verified'|'revoked';revision:number;reviewer:number;profile:Profile|null;approvedUntil:number};
-export type Session={me:Account;admin:boolean;clinical:boolean;users:Account[];records:RecordItem[];
+export type Session={me:Account;initial?:Pick<Profile['doctor'],'name'|'crm'|'uf'>;admin:boolean;clinical:boolean;users:Account[];records:RecordItem[];
   audit:{item:string;event:string;at:string;actor:string;subject:string}[]};
 export function validCpf(input:string){
   const n=input.replace(/[.-]/g,'');

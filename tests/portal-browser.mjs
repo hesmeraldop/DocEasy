@@ -7,8 +7,9 @@ import {fixture} from './portalFixture.ts';
 import {PDFDocument} from '../apps/ios/node_modules/pdf-lib/cjs/index.js';
 
 const worker=(await import('../.local/portal-build/dist/server/index.js')).default;
-const {env,enroll,db}=fixture();
-await enroll();
+const {env,credential,call,profile,db}=fixture();
+await credential();
+await call('medico',{action:'profile',revision:0,profile});
 const base='http://127.0.0.1:3056';
 const server=createServer(async(req,res)=>{
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
@@ -47,13 +48,14 @@ try{
       await page.reload();
       await button('Continuar').click();
       await page.getByLabel(/Conferi a identidade/).check();
-      await button('Finalizar para assinatura manuscrita').click();
+      await button('Emitir documento').click();
+      await page.getByText('Documento emitido',{exact:true}).waitFor();
       const link=page.getByRole('link',{name:'Baixar PDF'}).first();
       await link.waitFor();
       const res=await page.request.get(base+await link.getAttribute('href'));
       const pdf=await PDFDocument.load(await res.body());
       assert.equal(pdf.getPageCount(),2);
-      assert.match(pdf.getTitle(),/assinatura manuscrita/);
+      assert.equal(pdf.getTitle(),undefined);
       await writeFile('.local/portal-final.pdf',await res.body());
       await button('Duplicar').click();
       await button('Receituário simples').click();

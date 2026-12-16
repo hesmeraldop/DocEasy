@@ -4,6 +4,55 @@ import {PDFDocument} from '../apps/ios/node_modules/pdf-lib/cjs/index.js';
 import {fixture} from './portalFixture';
 
 describe('Portal privado',()=>{
+  it('mostra a sugestão só ao proprietário sem atribuir habilitação nem sobrescrever o perfil',async()=>{
+    const {env,login,call,profile}=fixture();
+    const hint={name:'Nome Sugerido',uf:'CE',crm:'88888888'};
+    env.INITIAL_REGISTRATION=JSON.stringify(hint);
+    expect((await login('admin')).initial).toEqual(hint);
+    expect((await login('admin')).me.state).toBe('pending');
+    expect((await login('medico')).initial).toBeUndefined();
+    await call('admin',{action:'profile',revision:0,profile});
+    const data=await login('admin');
+    expect(data.initial).toBeUndefined();
+    expect(data.me.profile?.doctor.name).toBe(profile.doctor.name);
+    expect(data.me.state).toBe('pending');
+  });
+  it('emite com credencial vinculada sem revisor ou liberação e respeita suspensão e retirada',async()=>{
+    const {env,credential,call,profile,login,entry}=fixture();
+    const cert=await credential();
+    await call('medico',{action:'profile',revision:0,profile});
+    const {me}=await login();
+    expect(me.state).toBe('verified');
+    const doc={id:crypto.randomUUID(),account:me.revision};
+    expect((await call('medico',{...doc,action:'save',revision:0,entry})).status).toBe(200);
+    expect((await call('medico',{...doc,action:'final',revision:1,confirmed:true})).status).toBe(200);
+    const get=()=>call('medico',undefined,'/api/pdf/'+doc.id);
+    expect((await get()).status).toBe(200);
+    await call('admin',{action:'release',enabled:false,confirmed:true});
+    expect((await get()).status).toBe(403);
+    await call('admin',{action:'release',enabled:true,confirmed:true});
+    expect((await get()).status).toBe(200);
+    env.MEDICAL_CREDENTIALS=JSON.stringify([{...cert,active:false}]);
+    expect((await get()).status).toBe(403);
+    delete env.MEDICAL_CREDENTIALS;
+    expect((await get()).status).toBe(403);
+  });
+  it('impede credencial vencida, divergente ou injetada pelo navegador',async()=>{
+    const {credential,profile,env,call,login}=fixture();
+    const cert=await credential();
+    expect((await call('medico',{action:'profile',revision:0,profile,credential:cert})).status).toBe(422);
+    await call('medico',{action:'profile',revision:0,profile});
+    for(const patch of [{expiresAt:new Date(Date.now()-500).toISOString()},{email:'outra@example.invalid'},{name:'Outra Pessoa'},{uf:'SP'},{crm:'1234'},{account:'0'.repeat(64)},{rqe:'23'}]){
+      env.MEDICAL_CREDENTIALS=JSON.stringify([{...cert,...patch}]);
+      expect((await login()).me.state).toBe('pending');
+    }
+  });
+  it('preserva a habilitação ao atualizar o contato',async()=>{
+    const {enroll,profile,login,call}=fixture();
+    const {revision}=await enroll();
+    await call('medico',{action:'profile',revision,profile:{...profile,doctor:{...profile.doctor,contact:'00000000001'}}});
+    expect((await login()).me.state).toBe('verified');
+  });
   it('nega anonimato, origem externa, autoaprovação, falso perfil e liberação sem permissão',async()=>{
     const {call,login,profile,entry}=fixture();
     expect((await call('')).status).toBe(401);
@@ -47,11 +96,16 @@ describe('Portal privado',()=>{
     expect(result.headers.get('cache-control')).toContain('no-store');
     const bytes=await result.arrayBuffer();
     const pdf=await PDFDocument.load(bytes);
-    expect(pdf.getTitle()).toContain('assinatura manuscrita');
+    expect(pdf.getTitle()).toBeUndefined();
     expect(pdf.getPageCount()).toBe(kind===types[1]||kind===types[4]?2:1);
     const draw=await createLayout();
     const sheets=draw({...draft,doctor:{...profile.doctor,authorized:true},portal:true},'TESTE');
-    expect(JSON.stringify(sheets)).not.toContain('RASCUNHO');
+    expect(JSON.stringify(sheets)).not.toMatch(/RASCUNHO|DocEasy|VALIDADE CLÍNICA|assinatura eletrônica|OPCIONAL|Preenchimento mediante|impressão deste|TESTE|CID:/);
+    if(kind===types[1])for(const [i,sheet] of sheets.entries()){
+      const text=sheet.flatMap(it=>it.type==='text'?[it.text]:[]).join(' ');
+      expect(text).toContain(i?'2ª via – Paciente':'1ª via – Retenção pela Farmácia');
+      for(const str of ['IDENTIFICAÇÃO DO EMITENTE','IDENTIFICAÇÃO DO PACIENTE','IDENTIFICAÇÃO DO COMPRADOR','PRESCRIÇÃO','DATA:', 'ASSINATURA DO PRESCRITOR',profile.doctor.name,profile.doctor.address,profile.doctor.contact,'99999999/CE','Passaporte: ZZ000000',draft.address])expect(text).toContain(str);
+    }
     expect((await (await call('medico',undefined,path)).arrayBuffer())).toEqual(bytes);
     expect((await call('admin',undefined,path)).status).toBe(403);
     expect((await call('medico',{action:'save',...doc,revision:2,entry})).status).toBe(409);
@@ -63,7 +117,7 @@ describe('Portal privado',()=>{
   it('retira a habilitação ao mudar perfil e impede reutilização de CRM e acesso revogado',async()=>{
     const {enroll,profile,call,login}=fixture();
     const {uid,revision}=await enroll();
-    expect((await call('medico',{action:'profile',revision,profile})).status).toBe(200);
+    expect((await call('medico',{action:'profile',revision,profile:{...profile,doctor:{...profile.doctor,name:'Nome Alterado'}}})).status).toBe(200);
     expect((await login()).me.state).toBe('pending');
     await call('outro',{action:'profile',revision:0,profile});
     const {me}=await login('outro');

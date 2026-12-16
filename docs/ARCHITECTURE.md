@@ -1,5 +1,7 @@
 # Arquitetura atual
 
+A partir de 0.6.0, o controle da emissão é individual. O servidor compara a conta autenticada e o cadastro ao vínculo profissional externo, com alternativa de revisão manual. A suspensão explícita do administrador continua prevalecendo. A impressão não depende da antiga liberação global inicial. A sugestão de cadastro é isolada das credenciais. Consulte [Portal](PORTAL.md).
+
 ## Portal publicado em 15/12/2026
 
 A exportação Expo com DOCEASY_PORTAL ativo abre Portal.web.tsx. O fluxo anterior de WebGate continua isolado. Documents.web.tsx usa o mesmo layout de PDF e SVG do servidor. A única escolha de médico no portal vem da sessão. A versão local não tem emissão. Consulte [operação e segurança](PORTAL.md).

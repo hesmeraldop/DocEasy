@@ -19,7 +19,7 @@ async function convert(blob:Blob){
   if(png.length>420000)throw Error('Use uma logomarca mais simples, com menos cores.');
   return png;
 }
-export function Registration({me,save}:{me:Session['me'];save:(body:object)=>void}){
+export function Registration({me,initial,save}:{initial?:Session['initial'];me:Session['me'];save:(body:object)=>void}){
   const [p,set]=useState<Profile>(me.profile??{doctor:{name:'',crm:'',uf:'CE',rqe:'',specialty:'',address:'',contact:'',authorized:true},facilities:[],defaultFacility:-1});
   const [checked,check]=useState(false),[error,warn]=useState('');
   const change=(next:Profile)=>{set(next);check(false);warn('');};
@@ -42,7 +42,20 @@ export function Registration({me,save}:{me:Session['me'];save:(body:object)=>voi
     save({action:'profile',revision:me.revision,profile:p});
   }
   return <section className="group">
-    <h2>Dados profissionais</h2><p>Uma conta por médico. A alteração do cadastro suspende a emissão até nova conferência.</p>
+    <h2>Dados profissionais</h2><p>Uma conta por médico. Você pode atualizar telefone e endereço sem perder a habilitação.</p>
+    {initial&&<div className="notice group">
+      <strong>{initial.name} · CRM/{initial.uf} {initial.crm}</strong>
+      <p>Perfil sugerido para conferência. Use somente se for o titular. Se for outra pessoa, ela precisa entrar pela própria conta.</p>
+      <button type="button" onClick={()=>change({...p,doctor:{...p.doctor,...initial,rqe:'',specialty:''}})}>Preencher meus dados</button>
+    </div>}
+    {me.state==='verified'&&me.approvedUntil>Date.now()?<p className="notice">Habilitação conferida até {new Date(me.approvedUntil).toLocaleDateString('pt-BR')}.</p>:
+      <details open><summary>Como validar meu CRM</summary>
+        <p>Salve seu nome e registro como constam no conselho. Para vincular sua conta sem revisor no DocEasy, confira o registro ativo no CFM e comprove a titularidade pelo canal seguro do responsável pela instalação. Você pode apresentar a Credencial Médica digital com QR validado. A certidão é opcional.</p>
+        <p><a href="https://portal.cfm.org.br/busca-medicos/" target="_blank" rel="noreferrer">Buscar médico no CFM</a> · <a href="https://ecrm.cfm.org.br/" target="_blank" rel="noreferrer">Credencial Médica</a> · <a href={'https://sistemas.cfm.org.br/validacao/'+p.doctor.uf.toLowerCase()} target="_blank" rel="noreferrer">Conferir certidão no conselho</a></p>
+        <p>Identificador da conta</p><code style={{overflowWrap:'anywhere'}}>{me.uid}</code>
+        <p>Após o vínculo, atualize o histórico. Não inclua senhas ou documentos de identidade no formulário.</p>
+      </details>}
+    <p>Alterar nome, CRM, UF, RQE ou especialidade exige nova verificação.</p>
     <fieldset disabled={uploading} className="group">
       <div className="pair">{Object.entries(fields).map(([k,label])=><label key={k}>{label}
         <input autoComplete="off" maxLength={100} value={String(p.doctor[k as keyof Profile['doctor']])} onChange={e=>change({...p,doctor:{...p.doctor,[k]:k==='uf'?e.target.value.toUpperCase():e.target.value}})}/>
@@ -63,7 +76,7 @@ export function Registration({me,save}:{me:Session['me'];save:(body:object)=>voi
         {!p.facilities.length&&<button onClick={()=>change({...p,facilities:[{...blank(),...sampleProfiles.facilities[0],uf:'CE',registration:''}]})}>Modelo de Missão Velha</button>}</div>}
       <label className="check"><input type="checkbox" checked={checked} onChange={e=>check(e.target.checked)}/>Confirmo meus dados e a autorização para usar os estabelecimentos e as logomarcas informados.</label>
       {error&&<div role="alert" className="notice err">{error}</div>}
-      <button disabled={!checked} className="primary" onClick={submit}>Enviar para verificação</button>
+      <button disabled={!checked} className="primary" onClick={submit}>Salvar perfil</button>
     </fieldset>
   </section>;
 }
@@ -71,10 +84,10 @@ export function Registration({me,save}:{me:Session['me'];save:(body:object)=>voi
 export function Administration({data,save}:{data:Session;save:(body:object)=>void}){
   const {me,admin,users,clinical}=data;
   return <div className="group">{admin&&<section className="group">
-    <h2>Uso clínico · {clinical?'liberado':'suspenso'}</h2>
+    <h2>Emissão em papel · {clinical?'disponível para perfis verificados':'suspensa'}</h2>
     <p>Acesso por convite da hospedagem. Para revogar, suspenda a conta aqui e retire também o convite. O revisor pode analisar cadastros, sem acesso a documentos de terceiros.</p>
-    <p>Só libere após validar a hospedagem para dados de saúde, as regras locais, os impressos, os procedimentos de segurança e recuperação. O registro da decisão ficará na auditoria.</p>
-    <button onClick={()=>{if(confirm(clinical?'Suspender emissão e acesso aos PDFs finais?':'Confirmo que a validação institucional, regulatória, contratual e de segurança foi concluída e autorizo o uso clínico.'))save({action:'release',confirmed:true,enabled:!clinical});}}>{clinical?'Suspender emissão':'Registrar liberação institucional'}</button>
+    <p>A suspensão interrompe novas emissões e o acesso aos PDFs. O histórico é preservado. A retomada não habilita perfis pendentes.</p>
+    <button onClick={()=>{if(confirm(clinical?'Suspender emissão e acesso aos PDFs finais?':'Retomar a emissão para médicos verificados?'))save({action:'release',confirmed:true,enabled:!clinical});}}>{clinical?'Suspender emissão':'Retomar emissão'}</button>
   </section>}
   {users.map(u=><section className="group" key={u.uid}><h2>{u.email}</h2>
     <p>{u.uid===me.uid?'Sua conta · ':''}{u.state==='revoked'?'Suspensa':u.state==='verified'&&u.approvedUntil>Date.now()?'Verificada':'Pendente'}{u.reviewer?' · Revisor':''}</p>
