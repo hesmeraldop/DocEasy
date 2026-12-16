@@ -34,10 +34,10 @@ try{
  await p.close();
  const q=await c.newPage();
  await q.goto(base+'/mobile/');await q.getByText('Paciente Fictício',{exact:true}).waitFor();
- assert.equal(await q.evaluate(()=>window.docEasyRelease.version),'0.6.0');
+ assert.equal(await q.evaluate(()=>window.docEasyRelease.version),'0.6.1');
  assert.equal(await q.evaluate(()=>new Promise(resolve=>{const req=indexedDB.open('doceasy-pwa-v1',1);req.onsuccess=()=>{const r=req.result.transaction('vault').objectStore('vault').get('sentinela');r.onsuccess=()=>resolve(r.result);}})),'TESTE');
  await q.getByRole('button',{name:'Continuar'}).click();
  const emit=q.getByRole('button',{name:'Emitir documento',exact:true});
  await emit.waitFor();assert.ok(await emit.isDisabled());
- console.log('PWA 0.5.0 -> 0.6.0: rascunho e IndexedDB preservados, perfil sem credencial bloqueado');
+ console.log('PWA 0.5.0 -> 0.6.1: rascunho e IndexedDB preservados, perfil sem credencial bloqueado');
 }finally{await b.close();server.close()}

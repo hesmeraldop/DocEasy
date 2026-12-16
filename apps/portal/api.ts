@@ -136,8 +136,14 @@ async function handle(req:Request,env:Env){
       const audit=(await sql('SELECT actor,subject,event,item,at FROM audit WHERE subject=? OR (?=1 AND item=?) ORDER BY seq DESC LIMIT 80',uid,Number(admin),'').all()).results;
       await log('consulta do histórico').run();
       // Optional onboarding hint only. It is never a credential or an authorization.
-      const initial=admin&&!me.profile&&env.INITIAL_REGISTRATION?
-        z.strictObject({name:z.string().max(100),crm:z.string().regex(/^[1-9]\d{0,7}$/),uf:z.string().regex(/^[A-Z]{2}$/)}).parse(JSON.parse(env.INITIAL_REGISTRATION)):undefined;
+      let initial;
+      if(!me.profile&&env.INITIAL_REGISTRATION){
+        const hint=z.strictObject({name:z.string().max(100),crm:z.string().regex(/^[1-9]\d{0,7}$/),
+          uf:z.string().regex(/^[A-Z]{2}$/),email:z.email().optional()}).parse(JSON.parse(env.INITIAL_REGISTRATION));
+        // Older configurations without a recipient must not suggest a doctor to the administrator.
+        if(hint.email?.toLowerCase()===me.email)
+          initial={name:hint.name,crm:hint.crm,uf:hint.uf};
+      }
       return reply({me,initial,admin,clinical,users:await Promise.all(accounts.map(unpack)),audit,
         records:await Promise.all(items.map(async row=>({id:row.id,state:row.state,created:row.created,revision:row.revision,...await payload(row)})))});
     }

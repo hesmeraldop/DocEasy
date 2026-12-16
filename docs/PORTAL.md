@@ -1,4 +1,4 @@
-# Portal de documentos · 0.6.0
+# Portal de documentos · 0.6.1
 
 [Abrir a área restrita](https://doceasy-pwa-teste-hesme.hesmeraldopgpt.chatgpt.site/mobile/). No piloto, use exclusivamente informações fictícias. A geração para impressão exige identidade e habilitação conferidas. O PDF é destinado à assinatura e ao carimbo no papel. A validação técnica dos modelos não representa homologação do ambiente para dados de saúde.
 
@@ -48,7 +48,9 @@ Para publicar, repita a preparação com o sinalizador ativo e forneça como arg
 
 ## Credenciais externas e atualização
 
-O segredo opcional INITIAL_REGISTRATION contém um objeto com name, crm e uf. Só o proprietário sem cadastro recebe a sugestão. Não autoriza a emissão, não sobrescreve perfis e não deve aparecer em fontes, builds ou logs.
+O segredo opcional INITIAL_REGISTRATION contém name, crm, uf e email. A sugestão só aparece para o destinatário autenticado sem perfil salvo. Configurações antigas sem email ficam inativas até indicar o destinatário. Não publique os dados em fontes, pacotes ou registros de diagnóstico.
+
+Se outra pessoa configurar o portal, convide o médico como visitante pelo endereço individual vinculado à conta ChatGPT dele. O [acesso externo do Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) exige a entrada pela conta que recebeu acesso. O convite e o preenchimento inicial não comprovam a identidade nem autorizam emissão. Confira com o titular o identificador exibido em **Meu perfil** durante a verificação de identidade. Nunca use a conta do administrador em nome de outro profissional.
 
 MEDICAL_CREDENTIALS é um segredo do servidor com uma lista JSON de registros previamente validados, provisionada fora do aplicativo. Cada registro exige account (identificador de conta exibido no perfil), email verificado, name, crm, uf, rqe e specialty (strings vazias se ausentes), active (booleano), checkedAt e expiresAt (datas ISO em UTC com Z). A janela máxima de 90 dias segue a política de revalidação do piloto. Guarde a evidência da conferência fora do Git e do portal. Alterações dos segredos exigem nova implantação. Em emergência, revogue a conta de imediato. A coincidência é conferida no servidor a cada acesso. Ausência, divergência, remoção ou expiração da credencial externa não habilita uma conta dependente dela. O envio de comprovantes pela interface está desativado. Não trate a configuração do servidor pelo próprio interessado como comprovação independente.
 

@@ -22,7 +22,7 @@ for(const size of [180,192,512])await writeFile(resolve(root,'icons',size+'.png'
 const manifest={id:base,name:'DocEasy',short_name:'DocEasy',description:'Documentos médicos e consultas de teste.',lang:'pt-BR',start_url:base,scope:base,display:'standalone',orientation:'any',theme_color:'#326957',background_color:'#f5f7f7',icons:[{src:base+'icons/192.png',sizes:'192x192',type:'image/png',purpose:'any maskable'},{src:base+'icons/512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
 await writeFile(resolve(root,'manifest.webmanifest'),JSON.stringify(manifest,null,2));
 const bootstrap=`(()=>{
- if(${process.env.DOCEASY_PORTAL==='1'})window.docEasyRelease=${JSON.stringify({version:'0.6.0',date:new Date().toISOString().slice(0,10),commit:process.env.DOCEASY_COMMIT||'local'})};
+ if(${process.env.DOCEASY_PORTAL==='1'})window.docEasyRelease=${JSON.stringify({version:'0.6.1',date:new Date().toISOString().slice(0,10),commit:process.env.DOCEASY_COMMIT||'local'})};
  const status=window.__doceasyPwa={offlineReady:false,updateReady:false,error:false};
  const emit=()=>window.dispatchEvent(new Event('doceasy-pwa'));
  if(!('serviceWorker' in navigator)||!window.isSecureContext){status.error=true;emit();return;}

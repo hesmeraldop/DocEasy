@@ -4,10 +4,13 @@ import {PDFDocument} from '../apps/ios/node_modules/pdf-lib/cjs/index.js';
 import {fixture} from './portalFixture';
 
 describe('Portal privado',()=>{
-  it('mostra a sugestão só ao proprietário sem atribuir habilitação nem sobrescrever o perfil',async()=>{
+  it('ignora sugestão sem destinatário e preserva perfis existentes',async()=>{
     const {env,login,call,profile}=fixture();
     const hint={name:'Nome Sugerido',uf:'CE',crm:'88888888'};
     env.INITIAL_REGISTRATION=JSON.stringify(hint);
+    expect((await login('admin')).initial).toBeUndefined();
+    expect((await login('medico')).initial).toBeUndefined();
+    env.INITIAL_REGISTRATION=JSON.stringify({...hint,email:env.ADMIN_EMAIL});
     expect((await login('admin')).initial).toEqual(hint);
     expect((await login('admin')).me.state).toBe('pending');
     expect((await login('medico')).initial).toBeUndefined();
@@ -16,6 +19,19 @@ describe('Portal privado',()=>{
     expect(data.initial).toBeUndefined();
     expect(data.me.profile?.doctor.name).toBe(profile.doctor.name);
     expect(data.me.state).toBe('pending');
+  });
+  it('restringe o pré-cadastro ao destinatário autenticado e mantém a emissão bloqueada',async()=>{
+    const {env,login,call,entry}=fixture();
+    const hint={name:'Pessoa Fictícia',uf:'CE',crm:'77777777'};
+    env.INITIAL_REGISTRATION=JSON.stringify({...hint,email:'MEDICO@example.invalid'});
+    expect((await login('admin')).initial).toBeUndefined();
+    expect((await login('outra')).initial).toBeUndefined();
+    const session=await login();
+    expect(session.initial).toEqual(hint);
+    expect(session.me.state).toBe('pending');
+    const doc={account:0,id:crypto.randomUUID()};
+    expect((await call('medico',{action:'save',revision:0,entry,...doc})).status).toBe(200);
+    expect((await call('medico',{action:'final',revision:1,confirmed:true,...doc})).status).toBe(403);
   });
   it('emite com credencial vinculada sem revisor ou liberação e respeita suspensão e retirada',async()=>{
     const {env,credential,call,profile,login,entry}=fixture();
